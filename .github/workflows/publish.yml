@@ -1,0 +1,28 @@
+name: Publish tested desktop packages
+on:
+  push:
+    tags: ['v1.0.0']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish the two verified ZIP files from this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=$(gh run list --workflow desktop.yml --branch codex/desktop --commit "$GITHUB_SHA" --event push --status success --json databaseId --jq '.[0].databaseId // empty')
+          test -n "$run"
+          mkdir downloads
+          cd downloads
+          gh run download "$run" --pattern 'studio-*' --dir . --merge
+          test -s ShinyColors-Studio-macOS-arm64.zip
+          test -s ShinyColors-Studio-Windows-x64.zip
+          sha256sum ShinyColors-Studio-*.zip > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ShinyColors Studio 1.0.0" --notes-file ../desktop/RELEASE.md ShinyColors-Studio-*.zip SHA256SUMS.txt

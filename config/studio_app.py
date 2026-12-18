@@ -19,7 +19,21 @@ import webbrowser
 from serve_editorial_delivery import Delivery, Handler, ROOT, STUDIO, write_bytes
 from studio_models import CATALOG, SOURCES, prepare
 
+DESKTOP = '--desktop' in sys.argv
+PORT = 19491 if DESKTOP else 19490
 DATA = ROOT / '.studio-local'
+if DESKTOP:
+    import certifi
+    os.environ['SSL_CERT_FILE'] = certifi.where()
+    support = Path(os.environ['LOCALAPPDATA']) if os.name == 'nt' else Path.home()/'Library/Application Support'
+    DATA = support / 'ShinyColors Studio'
+    if '--no-browser' in sys.argv and os.environ.get('STUDIO_TEST_DIR'):
+        DATA = Path(os.environ['STUDIO_TEST_DIR'])
+    os.environ['PYTHONNOUSERSITE'] = '1'
+    os.environ.pop('PYTHONPATH', None)
+    os.environ.pop('PYTHONHOME', None)
+    # Only use the runtime bundled with the application.
+    os.environ['PATH'] = os.defpath if os.name != 'nt' else str(Path(os.environ['SystemRoot'])/'System32')
 JOBS = DATA / 'jobs'
 MAC_ARM = sys.platform == 'darwin' and platform.machine() == 'arm64'
 ENGINES = ('tiny', 'whisper', 'parakeet') + (('qwen',) if MAC_ARM else ())
@@ -29,6 +43,8 @@ editor_lock = threading.Lock()
 
 
 def runtime(engine, notify):
+    if DESKTOP:
+        return Path(sys.executable)
     engine = 'whisper' if engine == 'tiny' else engine
     env = DATA / f'{engine}-py{sys.version_info.major}{sys.version_info.minor}'
     python = env / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
@@ -126,7 +142,11 @@ class Intake(BaseHTTPRequestHandler):
             return self.send_error(403)
         path = urlsplit(self.path).path
         if path == '/':
-            return self.send_data((STUDIO/'import.html').read_bytes(), mime='text/html; charset=utf-8')
+            page = (STUDIO/'import.html').read_bytes()
+            if DESKTOP:
+                page = page.replace('首次使用会联网安装所选组件、下载并校验模型。工作音频、字幕与进度保存在项目目录的 .studio-local 文件夹中。'.encode(),
+                                    '应用已内置运行组件，首次使用会联网下载并校验模型。项目与进度保存在本机用户数据目录。'.encode())
+            return self.send_data(page, mime='text/html; charset=utf-8')
         if path == '/api/jobs':
             jobs = [json.loads(p.read_bytes()) for p in sorted(JOBS.glob('*/status.json'), reverse=True)]
             for item in jobs:
@@ -193,13 +213,15 @@ class Intake(BaseHTTPRequestHandler):
 def main():
     JOBS.mkdir(parents=True, exist_ok=True)
     try:
-        server = ThreadingHTTPServer(('127.0.0.1', 19490), Intake)
+        server = ThreadingHTTPServer(('127.0.0.1', PORT), Intake)
     except OSError:
+        if '--no-browser' in sys.argv:
+            raise
         import urllib.request
-        with urllib.request.urlopen('http://127.0.0.1:19490/api/jobs', timeout=3) as reply:
+        with urllib.request.urlopen(f'http://127.0.0.1:{PORT}/api/jobs', timeout=3) as reply:
             if 'engines' not in json.load(reply):
                 raise
-        webbrowser.open('http://127.0.0.1:19490/')
+        webbrowser.open(f'http://127.0.0.1:{PORT}/')
         return
     with server:
         url = f'http://127.0.0.1:{server.server_port}/'

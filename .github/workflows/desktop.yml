@@ -1,0 +1,50 @@
+name: Desktop binaries
+on:
+  push:
+    branches: [codex/desktop]
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Assemble desktop runtime
+        run: |
+          python -m pip install uv
+          python desktop/build.py out
+      - name: Generate a speech fixture on Windows
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $s.SetOutputToWaveFile((Join-Path $PWD "test.wav"))
+          $s.Speak("Konnichiwa. Today we will walk along the river to the station. Thank you for listening.")
+          $s.Dispose()
+      - name: Generate a speech fixture on Mac
+        if: runner.os == 'macOS'
+        run: |
+          say -o test.aiff 'Konnichiwa. Today we will walk along the river to the station. Thank you for listening.'
+          afconvert -f WAVE -d LEI16 test.aiff test.wav
+      - name: Test extracted app in Chrome
+        run: |
+          npm install --no-save --ignore-scripts playwright-core
+          python desktop/check.py out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-${{ matrix.os }}
+          path: out/dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

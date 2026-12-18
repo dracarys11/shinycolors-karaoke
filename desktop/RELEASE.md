@@ -1,0 +1,10 @@
+## 下载后请先完整解压 ZIP
+
+- Apple 芯片 Mac 请下载 **ShinyColors-Studio-macOS-arm64.zip**，解压后将 ShinyColors Studio 拖入「应用程序」，双击打开。按 ⌘Q 退出工作台服务。
+- Windows 64 位 Intel / AMD 电脑请下载 **ShinyColors-Studio-Windows-x64.zip**，解压到较短的本地路径，双击文件夹内的 ShinyColors Studio.exe。请保留旁边的 Resources 文件夹。右键托盘图标可以退出。
+
+应用会在默认浏览器打开本机工作台。无需安装 Python、FFmpeg 或 Node.js。首次转写会联网下载所选模型，推荐先用 Whisper Tiny 和本地日译中试跑（合计约 162 MB）。如连接失败可改选 HF Mirror。Qwen3-ASR 仅适用于 Apple 芯片。
+
+导入自己的日语视频或音频，点击「开始转写和翻译」，听校后点击「保存并导出 SRT / ASS」。音轨、字幕、项目进度与模型缓存在本机。关闭浏览器标签页后服务仍在运行，退出应用前请等待处理完成。
+
+本版未使用 Apple Developer ID 公证或 Windows 发行商证书，系统可能显示安全提醒。请从本仓库下载，核对 SHA256SUMS.txt，遵循设备的安全策略。GitHub 自动生成的 Source code 是源码包。
