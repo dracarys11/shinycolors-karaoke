@@ -10,7 +10,22 @@
 
 ## 快速上手
 
-### 用自己的视频或音频制作字幕
+### 独立应用（无需安装 Python）
+
+前往 [GitHub Releases](https://github.com/dracarys11/shinycolors-karaoke/releases/latest) 的 Assets，下载适合电脑的 ZIP 并**完整解压**。请保留应用内的运行组件。GitHub 自动生成的 Source code 仅供源码使用。
+
+| 系统 | 下载文件 | 打开与退出 |
+| --- | --- | --- |
+| Apple 芯片 Mac | ShinyColors-Studio-macOS-arm64.zip | 拖到「应用程序」，双击 ShinyColors Studio。切回应用按 ⌘Q 退出 |
+| Windows x64 | ShinyColors-Studio-Windows-x64.zip | 解压到较短的本地路径，双击 ShinyColors Studio.exe，保留 Resources 文件夹。右键托盘图标退出 |
+
+启动后会在浏览器打开[本机工作台](http://127.0.0.1:19491/)。拖入自己的视频或音频，选择模型和自动翻译，点 **开始转写和翻译**。首次使用建议选 Whisper Tiny，连同日译中模型约需下载 162 MB。完成后逐句听校、修改日文、重译或手改中文，点 **保存并导出 SRT / ASS**。下次启动从「最近项目」继续。
+
+独立应用内置 Python、FFmpeg 和推理组件，模型按需下载。项目和模型保存在 Mac 的 `~/Library/Application Support/ShinyColors Studio` 或 Windows 的 `%LOCALAPPDATA%\ShinyColors Studio`。更新应用时保留该目录，源码版项目单独保存。处理期间请保持应用运行。
+
+本版未使用 Apple Developer ID 公证或 Windows 发行商证书，系统可能提示无法验证开发者。请从本仓库下载并核对发布页的 SHA256SUMS.txt，遵循设备安全策略。
+
+### 从源码运行
 
 1. 安装 [64 位 Python](https://www.python.org/downloads/)（推荐 3.13，支持 3.11–3.13）。用 GitHub Desktop 克隆完整仓库到可写目录。
 2. macOS 双击 **Start Studio.command**，Windows 双击 **Start Studio.bat**。保持启动窗口打开，浏览器会自动进入[本地导入页](http://127.0.0.1:19490/)。如果系统提示无法打开，请先核实下载来源及启动文件的执行权限。

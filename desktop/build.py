@@ -63,5 +63,5 @@ if mac:
 else:
     compiler = Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     run(compiler, '/target:winexe','/platform:x64','/r:System.Windows.Forms.dll','/r:System.Drawing.dll',
-        '/out:'+str(root/'ShinyColors Studio.exe'), 'desktop/Studio.cs')
+        '/out:'+str(root/'ShinyColors Studio.exe'), Path('desktop/Studio.cs').resolve())
     shutil.make_archive(str(release/'ShinyColors-Studio-Windows-x64'), 'zip', work, app.name)
