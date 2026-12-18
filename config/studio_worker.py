@@ -14,8 +14,9 @@ def translate(texts, model):
     import sentencepiece
     from opencc import OpenCC
 
-    encoder = sentencepiece.SentencePieceProcessor(model_file=str(model / 'source.spm'))
-    decoder = sentencepiece.SentencePieceProcessor(model_file=str(model / 'target.spm'))
+    # SentencePiece's native Windows file loader cannot open some Unicode profiles.
+    encoder = sentencepiece.SentencePieceProcessor(model_proto=(model / 'source.spm').read_bytes())
+    decoder = sentencepiece.SentencePieceProcessor(model_proto=(model / 'target.spm').read_bytes())
     translator = ctranslate2.Translator(str(model), device='cpu', compute_type='int8')
     converter = OpenCC('t2s')
     for start in range(0, len(texts), 16):
