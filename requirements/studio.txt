@@ -1,0 +1,4 @@
+imageio-ffmpeg>=0.5,<1
+ctranslate2>=4.5,<5
+sentencepiece>=0.2,<1
+opencc-python-reimplemented==0.1.7

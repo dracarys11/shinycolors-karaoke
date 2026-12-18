@@ -30,6 +30,17 @@ class PublicStudio(unittest.TestCase):
         self.progress = dict(schema='speaker-progress-v2', synthetic=False, revision=1,
                              binding=self.service.binding, rows=data['rows'])
 
+    def test_whole_second_word_timestamps_without_node(self):
+        path = self.run / 'workbench/workbench_data.json'
+        data = json.loads(path.read_bytes())
+        bindings = []
+        with patch.dict(os.environ, PATH=''), patch('serve_editorial_delivery.validate'):
+            for start in (0, 0.0):
+                data['rows'][0]['words'] = [dict(start=start, end=0.54, text='今日は')]
+                path.write_text(json.dumps(data), encoding='utf8')
+                bindings.append(Delivery(self.run).binding)
+        self.assertEqual(*bindings)
+
     def test_bilingual_download(self):
         rows = self.progress['rows']
         rows[0].update(zh='修改后，第一行\n第二行', speaker='A', end_ms=1004650)

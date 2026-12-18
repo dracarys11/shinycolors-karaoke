@@ -16,3 +16,5 @@ deliverables/
 *.jsonl
 .studio-demo/
 config/qa_agent_authorizations.json
+
+.studio-local/

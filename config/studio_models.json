@@ -1,0 +1,136 @@
+{
+  "parakeet": {
+    "files": {
+      "model.int8.onnx": [
+        655542604,
+        "3addd00ef5bd1742078389e540b77394e4a508bdf2f4c9ad1b4a76d93e76598e"
+      ],
+      "tokens.txt": [
+        28557,
+        "32c3e67358ed3b00602e68f489c797bc4d28cf12"
+      ]
+    },
+    "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt_ctc-0.6b-ja-35000-int8",
+    "revision": "bef18eb066808c90bd0f5df5be685767b0732de8"
+  },
+  "qwen": {
+    "files": {
+      "chat_template.json": [
+        1161,
+        "c44736493efd71ec96218cc626904698cdb13235"
+      ],
+      "config.json": [
+        6194,
+        "2bc16c9d4ca08963715cfb94d879799b9adbd0e9"
+      ],
+      "generation_config.json": [
+        142,
+        "7382a4d347c0a865b76bb1b8277f66a5ac312854"
+      ],
+      "merges.txt": [
+        1671853,
+        "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7"
+      ],
+      "model-00001-of-00002.safetensors": [
+        4220320824,
+        "a4cd1f1a04d90b757dc7f7dd26254e69a013b19e80efe590a83c6a3bde8608d6"
+      ],
+      "model-00002-of-00002.safetensors": [
+        478200688,
+        "6e0b9d9e09e2e0238e7ef3cc8a484ab387e91b90f1900bedf88bc92d7929ccfc"
+      ],
+      "model.safetensors.index.json": [
+        64821,
+        "1048a4eb4f21fef9aea06d8568a784b2b5595689"
+      ],
+      "preprocessor_config.json": [
+        330,
+        "8f7f07346466d5d494ec0d4969d1c3d0190eed72"
+      ],
+      "tokenizer_config.json": [
+        12487,
+        "b93109843922a40c6654c5449d3bf95372267c66"
+      ],
+      "vocab.json": [
+        2776833,
+        "4783fe10ac3adce15ac8f358ef5462739852c569"
+      ]
+    },
+    "repo": "Qwen/Qwen3-ASR-1.7B",
+    "revision": "7278e1e70fe206f11671096ffdd38061171dd6e5"
+  },
+  "tiny": {
+    "files": {
+      "config.json": [
+        2249,
+        "3baa18e2b321a2f489614607852a729fcd516480"
+      ],
+      "model.bin": [
+        75538270,
+        "dcb76c6586fc06cbdac6dd21f14cfd129cc4cdd9dce19bf4ffa62e59cbe6e6d1"
+      ],
+      "tokenizer.json": [
+        2203239,
+        "7818adb6de9fa3064d3ff81226fdd675be1f6344"
+      ],
+      "vocabulary.txt": [
+        459861,
+        "c9074644d9d1205686f16d411564729461324b75"
+      ]
+    },
+    "repo": "Systran/faster-whisper-tiny",
+    "revision": "d90ca5fe260221311c53c58e660288d3deb8d356"
+  },
+  "translation": {
+    "files": {
+      "config.json": [
+        234,
+        "eaafc106aa9748004ac2605a952b719ca6317729"
+      ],
+      "model.bin": [
+        79568155,
+        "7ab464d2b671fa1f1245e5565bf1fca90bbeefdcfb8b2fc88e80839bd31f746e"
+      ],
+      "shared_vocabulary.json": [
+        1427317,
+        "be501509f60d0cb0d19f0d098688a4b458085e98"
+      ],
+      "source.spm": [
+        1312134,
+        "25103859c8bbbe317e69b07551c55c53dc7943eebf078c56fbf5bc7f96d63289"
+      ],
+      "target.spm": [
+        1312134,
+        "fe81460cde65383464718c26789ff8c5d818719c3f2c2c3cd36f42532579c56e"
+      ]
+    },
+    "repo": "guxiangzhuier/opus-mt-ja-zh-ct2-int8",
+    "revision": "095091cc2a8642db847f8d20359a68ead0723cf6"
+  },
+  "whisper": {
+    "files": {
+      "config.json": [
+        2263,
+        "0351d1d6870005e865747b781b5d7c23ea0459cd"
+      ],
+      "model.bin": [
+        1617884929,
+        "e76620f83d5f5b69efd3d87e3dc180c1bd21df9fbebacfd4335e5e1efcc018da"
+      ],
+      "preprocessor_config.json": [
+        340,
+        "931c77a740890c46365c7ae0c9d350ba3cca908f"
+      ],
+      "tokenizer.json": [
+        2710337,
+        "17456db595adc78a973f97d69d8cb50bc87c0b1c"
+      ],
+      "vocabulary.json": [
+        1068114,
+        "0adcd01e7c237205d593b707e66dd5d7bc785d2d"
+      ]
+    },
+    "repo": "dropbox-dash/faster-whisper-large-v3-turbo",
+    "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf"
+  }
+}

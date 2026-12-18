@@ -60,14 +60,18 @@ class Delivery:
         self.bundle = run / 'workbench'
         validate(self.bundle)
         source = self.bundle / 'workbench_data.json'
-        data = read(source)
         # Same JSON.stringify and numeric representation as the browser, including handoff removal.
         js = ("const d=JSON.parse(require('fs').readFileSync(process.argv[1]));"
               "delete d.review_handoff;process.stdout.write(JSON.stringify(d))")
         if shutil.which('node'):
+            data = read(source)
             serialized = subprocess.check_output(['node', '-e', js, str(source)])
         else:
-            # Public demo and local ASR bundles use integer millisecond fields.
+            # JSON.stringify emits whole seconds in Whisper word timings as 0, not 0.0.
+            def number(token):
+                value = float(token)
+                return int(value) if value.is_integer() and abs(value) < 2**53 else value
+            data = json.loads(source.read_bytes(), parse_float=number)
             # Never accept mismatched bindings from other, legacy numeric encodings.
             data.pop('review_handoff', None)
             serialized = json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode()
@@ -201,7 +205,14 @@ class Handler(ReviewHandler):
                                      client + '\n' + core).encode(), 'text/javascript; charset=utf-8')
         if path in ('/', '/review.html', '/review-classic.html'):
             folder = STUDIO if self.studio and path != '/review-classic.html' else self.delivery.bundle
-            return self.respond(200, (folder / 'review.html').read_bytes(), 'text/html; charset=utf-8')
+            html = (folder / 'review.html').read_text(encoding='utf8')
+            if folder == STUDIO and hasattr(self.delivery, 'home'):
+                html = html.replace('Day1 听校工作台', '听校工作台').replace(
+                    '<div class="brand-lockup">', '<div class="brand-lockup"><a class="btn btn-secondary btn-sm" href="' +
+                    self.delivery.home + '">‹ 导入媒体</a>')
+                if self.delivery.translate:
+                    html = html.replace('<span class="field-meta tabular" id="zhCount"', '<button type="button" class="btn btn-secondary btn-xs" id="translateCue">重译本句</button><span class="field-meta tabular" id="zhCount"')
+            return self.respond(200, html.encode(), 'text/html; charset=utf-8')
         if path.startswith('/ui/') and (asset := path.removeprefix('/ui/')) in STUDIO_MIME:
             return self.respond(200, (STUDIO / asset).read_bytes(), STUDIO_MIME[asset])
         if re.fullmatch(r'/conflicts/r[0-9]+-[0-9]+-[0-9a-f]{64}\.json', path):
@@ -238,6 +249,11 @@ class Handler(ReviewHandler):
             if not 0 < length <= 64 * 1024 * 1024:
                 return self.send_error(413)
             value = json.loads(self.rfile.read(length))
+            if path == '/api/translate' and getattr(self.delivery, 'translate', None):
+                text = value['text']
+                if not isinstance(text, str) or not 0 < len(text.strip()) <= 1000:
+                    raise ValueError('请先输入一条日文')
+                return self.respond(200, {'zh': self.delivery.translate(text)})
             if path == '/api/progress':
                 self.delivery.save(value['progress'], value['base'])
                 return self.respond(200, {'revision':value['progress']['revision']})

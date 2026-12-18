@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>导入媒体 · ShinyColors Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#172536;font:15px/1.55 system-ui,"PingFang SC",sans-serif}
+main,header{width:min(940px,92%);margin:auto}header,.row,.job,.bar,button{display:flex;align-items:center;gap:12px}
+header{height:76px;border-bottom:1px solid #dbe1e6}header strong{font-size:18px;letter-spacing:-.4px}header small{margin-left:auto}
+svg{color:#0a745c}h1{font-size:30px;letter-spacing:-1px;margin:30px 0 4px}h2{font-size:18px;margin:25px 0 12px}p{margin:0;color:#516175}
+small,.muted{color:#617185;font-size:13px}form{background:white;border:1px solid #dce2e8;margin:24px 0;padding:24px;border-radius:16px;box-shadow:0 4px 18px #213e5b06}
+.drop{background:#f6fbfa;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;border:1.5px dashed #81b5a9;border-radius:12px;min-height:175px;padding:20px;cursor:pointer}
+.drop b{max-width:100%;overflow-wrap:anywhere;font-size:17px}.drop:hover,.drop:focus-within,.drop.drag{background:#e5f5f0;border-color:#07664f}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0}
+label{font-weight:600}select,button{font:inherit;border-radius:8px;border:1px solid #cbd5df;padding:10px 14px;background:#fff;color:inherit;cursor:pointer}
+select{display:block;width:100%;margin-top:7px;font-size:14px;font-weight:400}button{justify-content:center;font-size:14px;color:#075f4e;font-weight:600;white-space:nowrap}
+button:hover{background:#eef8f5}button:disabled{opacity:.5;cursor:default}.primary{background:#096c57;color:white;border:none;padding:13px 22px}.primary:hover{background:#085343}
+.bar{border-top:1px solid #e4e9ed;padding-top:18px;justify-content:space-between}.bar select{display:inline;width:auto;font-size:13px;padding:6px;margin:0 0 0 6px}
+.job{background:white;border:1px solid #dce2e8;padding:15px 20px;border-radius:12px;margin-bottom:9px}
+.job div{flex:1;min-width:0;overflow-wrap:anywhere}.job b{display:block}.job span{color:#096c57;font-size:13px}.job.error span,#error{color:#a63726}
+#message:not(:empty),#error:not(:empty){margin-top:13px}#message{color:#096c57}progress{width:100%;accent-color:#096c57}footer{margin:30px 0 44px}
+@media(max-width:680px){.grid{grid-template-columns:1fr}form{padding:15px}.bar,.job{align-items:stretch;flex-direction:column}.primary{width:100%}header small{display:none}h1{font-size:26px}}
+</style></head>
+<body>
+<header><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 13v6m6-11v16m7-20v24m7-17v10m6-7v4"/></svg><strong>ShinyColors Studio</strong><small>本地工作台　/　日语 → 简体中文</small></header>
+<main>
+<h1>制作双语字幕</h1>
+<p>导入一段日语音视频，生成初稿后逐句听校，最后导出 SRT 和 ASS。</p>
+<form id="form">
+<label class="drop" id="drop">
+<svg width="38" height="38" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M5 23V7a2 2 0 0 1 2-2h12l7 7v11a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3ZM19 5v7h7M10 19v2m4-6v8m4-6v4"/></svg>
+<b id="name">选择视频或音频，或将文件拖到这里</b>
+<small id="size">MP4、MOV、MKV、MP3、WAV、M4A、FLAC 等 · 读取首条音轨</small>
+<input id="file" type="file" aria-label="选择视频或音频" accept="audio/*,video/*,.mkv,.m4a,.flac,.mov,.webm">
+</label>
+<div class="grid">
+<label>日语转写模型<select id="engine">
+<option value="tiny">Whisper Tiny · 快速体验</option>
+<option value="whisper">Whisper large-v3-turbo · 推荐精度</option>
+<option value="qwen">Qwen3-ASR 1.7B · Apple 芯片</option>
+<option value="parakeet">Parakeet 日语版 · CPU</option>
+</select><small id="hint"></small></label>
+<label>中文翻译<select id="translate"><option value="yes">自动翻译 · 本地 OPUS-MT</option><option value="no">稍后手动填写中文</option></select><small>机器译文是待校对的草稿。</small></label>
+</div>
+<div class="bar"><div><label class="muted">模型下载源<select id="source"><option value="official">Hugging Face</option><option value="mirror">HF Mirror 镜像</option></select></label>
+<div id="download" class="muted"></div></div>
+<button class="primary" disabled id="start">开始转写和翻译　→</button></div>
+<div id="message" role="status"></div><progress hidden id="progress"></progress><div id="error" role="alert"></div>
+</form>
+<h2>最近项目</h2><section id="history"></section>
+<footer class="muted">音视频和字幕只在本机处理。首次使用会联网安装所选组件、下载并校验模型。工作音频、字幕与进度保存在项目目录的 .studio-local 文件夹中。</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+let selected, state, sending=false, active='', opening=false;
+const label={tiny:'Whisper Tiny',whisper:'Whisper large-v3-turbo',qwen:'Qwen3-ASR',parakeet:'Parakeet'};
+const hints={tiny:'体积小，适合试跑。复杂对白可能漏字。',whisper:'按语句分段，支持词级时间。',qwen:'每 25 秒转写一段，需手动微调时间。',parakeet:'每 15 秒转写一段，需回听片段交界处。'};
+function choose(file){
+  if (!file) return;
+  selected=file;
+  el('name').textContent=file.name;
+  el('size').textContent=(file.size/1e6).toFixed(1)+' MB · 点击重新选择';
+  el('error').textContent='';
+  update();
+}
+function update(){
+  if (!state) return;
+  const engine=el('engine').value, translate=el('translate').value==='yes';
+  const bytes=state.models[engine]+(translate?state.models.translation:0);
+  el('hint').textContent=hints[engine];
+  el('download').textContent=bytes?'将自动下载约 '+Math.ceil(bytes/1e6)+' MB 模型，另需运行组件':'模型已缓存 · 使用前会校验文件';
+  el('start').textContent=translate?'开始转写和翻译　→':'开始转写　→';
+  for(const id of ['file','engine','translate','source'])el(id).disabled=sending||state.busy;
+  el('start').disabled=!selected||sending||state.busy;
+}
+el('file').onchange=e=>choose(e.target.files[0]);
+for (const id of ['engine','translate']) el(id).onchange=update;
+el('drop').ondragover=e=>{e.preventDefault();el('drop').classList.add('drag')};
+el('drop').ondragleave=()=>el('drop').classList.remove('drag');
+el('drop').ondrop=e=>{e.preventDefault();el('drop').classList.remove('drag');if(!el('file').disabled)choose(e.dataTransfer.files[0])};
+async function openJob(id){
+  if(opening)return;
+  opening=true;
+  try{
+    const result=await fetch('/open/'+id,{method:'POST'});
+    const data=await result.json();
+    if(!result.ok)throw Error(data.error);
+    location.href=data.url;
+  }catch(e){el('error').textContent='打开失败 · '+e.message;opening=false}
+}
+function historyList(){
+  const list=el('history');
+  list.replaceChildren();
+  if(!state.jobs.length)list.textContent='还没有项目。完成首次转写后，可以在这里继续编辑。';
+  for(const job of state.jobs){
+    const row=document.createElement('article'), info=document.createElement('div');
+    row.className='job '+job.status;
+    const title=document.createElement('b'),detail=document.createElement('small'),status=document.createElement('span');
+    title.textContent=job.name;
+    detail.textContent=job.created+' · '+label[job.engine]+(job.translate?' · 自动翻译':' · 手动翻译');
+    status.textContent=job.message;
+    info.append(title,detail);row.append(info);
+    if(job.status==='ready'){
+      const btn=document.createElement('button');
+      btn.textContent='继续听校　→';btn.onclick=()=>openJob(job.id);row.append(btn);
+    }else{info.append(document.createElement('br'),status)}
+    list.append(row);
+  }
+}
+async function refresh(){
+  try{
+    state=await (await fetch('/api/jobs')).json();
+    el('engine').querySelector('[value=qwen]').disabled=!state.engines.includes('qwen');
+    update();historyList();
+    const job=state.jobs.find(j=>j.id===active);
+    if(job){
+      el('message').textContent=job.status==='error'?'':job.message;
+      if(job.status!=='running'){
+        active='';el('progress').hidden=true;
+        if(job.status==='ready')await openJob(job.id);
+        else el('error').textContent='处理失败 · '+job.message+'。可切换下载源或模型后重新开始。';
+      }
+    }
+  }catch(e){el('error').textContent='无法连接本机服务，请重新打开 Studio。'}
+  if(state?.busy||active)setTimeout(refresh,1500);
+}
+el('form').onsubmit=e=>{
+  e.preventDefault(); if(!selected||sending||state.busy)return;
+  sending=true;update();
+  el('error').textContent='';el('message').textContent='正在读取本地媒体…';
+  const bar=el('progress');bar.hidden=false;
+  const xhr=new XMLHttpRequest();
+  xhr.open('POST','/import');
+  xhr.setRequestHeader('X-Media-Info', JSON.stringify({name:selected.name,engine:el('engine').value,
+      translate:el('translate').value==='yes',source:el('source').value}).replace(/[^\x20-\x7e]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));
+  xhr.upload.onprogress=e=>{if(e.lengthComputable)bar.value=e.loaded/e.total};
+  xhr.onloadend=()=>{
+    sending=false;bar.removeAttribute('value');
+    try{const result=JSON.parse(xhr.responseText);if(!result.id)throw Error(result.error);active=result.id}
+    catch(e){el('error').textContent='导入失败 · '+e.message;el('message').textContent='';bar.hidden=true}
+    refresh();
+  };
+  xhr.send(selected);
+};
+window.onpageshow=()=>{opening=false;refresh()};
+</script>
+</body></html>

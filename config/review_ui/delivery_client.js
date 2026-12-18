@@ -142,3 +142,32 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+  const button = document.getElementById('translateCue');
+  if (!button) return;
+  button.onclick = async event => {
+    event.preventDefault();
+    const text = $('ja').value.trim();
+    if (!text) return;
+    const before = $('zh').value, cue = $('editTitle').textContent;
+    button.disabled = true;
+    button.textContent = '翻译中…';
+    try {
+      const response = await fetch('/api/translate', {method:'POST',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({text})});
+      const data = await response.json();
+      if (!response.ok || !data.zh) throw Error(data.error || '无译文');
+      if (cue !== $('editTitle').textContent || text !== $('ja').value.trim() || before !== $('zh').value) return;
+      if (!confirm('替换当前译文？\n\n' + data.zh)) return;
+      $('zh').value = data.zh;
+      $('zh').dispatchEvent(new Event('input', {bubbles:true}));
+      $('zh').dispatchEvent(new Event('change', {bubbles:true}));
+    } catch (error) {
+      alert('重译失败：' + error.message);
+    } finally {
+      button.disabled = false;
+      button.textContent = '重译本句';
+    }
+  };
+});
