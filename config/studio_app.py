@@ -29,6 +29,13 @@ if DESKTOP:
     DATA = support / 'ShinyColors Studio'
     if '--no-browser' in sys.argv and os.environ.get('STUDIO_TEST_DIR'):
         DATA = Path(os.environ['STUDIO_TEST_DIR'])
+    # Windows GUI launchers have no console. BaseHTTPRequestHandler writes
+    # every response to stderr, even when stdout is disconnected.
+    if sys.stderr is None:
+        DATA.mkdir(parents=True, exist_ok=True)
+        sys.stderr = (DATA/'server.log').open('w', encoding='utf8', buffering=1)
+    if sys.stdout is None:
+        sys.stdout = sys.stderr
     os.environ['PYTHONNOUSERSITE'] = '1'
     os.environ.pop('PYTHONPATH', None)
     os.environ.pop('PYTHONHOME', None)

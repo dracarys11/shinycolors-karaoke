@@ -26,13 +26,15 @@ env = dict(os.environ, STUDIO_TEST_DIR=str(data))
 env['PATH'] = '/usr/bin:/bin' if mac else str(Path(os.environ['SystemRoot'])/'System32')
 p = subprocess.Popen([exe,'--no-browser'],env=env,cwd=work)
 try:
-    for _ in range(120):
+    for attempt in range(45):
         assert p.poll() is None, 'launcher stopped'
         try:
             with urllib.request.urlopen('http://127.0.0.1:19491/api/jobs',timeout=2) as r:
                 print(r.read(),flush=True)
                 break
-        except OSError:
+        except OSError as exc:
+            if attempt % 10 == 0:
+                print('Waiting for local server:', repr(exc),flush=True)
             time.sleep(1)
     else:
         raise RuntimeError('startup timeout')
@@ -46,7 +48,7 @@ try:
             assert any(f.read_bytes() == z.read(name) for f in data.glob('jobs/*/exports/*/delivery/'+name))
             print('PASS', name, 'matches saved export')
 finally:
-    for f in data.glob('jobs/*/worker.log'):
+    for f in [*data.glob('server.log'), *data.glob('jobs/*/worker.log')]:
         print(f.read_text(encoding='utf8',errors='replace')[-2000:])
     if p.poll() is None:
         if mac:
