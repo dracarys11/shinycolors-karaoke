@@ -1,0 +1,12 @@
+{
+  "events": [{
+    "event_id": "demo-01",
+    "audio_path": "../studio-demo/tones.wav",
+    "audio_origin_ms": 1000000,
+    "crop_start_ms": 1000000,
+    "coarse_start_ms": 1000400,
+    "coarse_end_ms": 1003600,
+    "crop_end_ms": 1004000,
+    "ja": "今日はどこまで歩きましょうか。"
+  }]
+}

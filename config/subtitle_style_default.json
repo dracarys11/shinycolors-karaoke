@@ -1,0 +1,44 @@
+{
+  "profile": "studio-public-ja-zh-v1",
+  "description": "Japanese above Chinese; centered; medium weight; stronger outline; no filled caption panel.",
+  "resolution": {
+    "width": 1920,
+    "height": 1080
+  },
+  "line_detection": {
+    "kana_ratio_min": 0.18,
+    "kana_count_min": 2
+  },
+  "symbol_fallbacks": {
+    "♪": "Noto Sans CJK JP Medium"
+  },
+  "cue_layout_overrides": [],
+  "styles": {
+    "JP": {
+      "font_name": "Noto Sans CJK JP Medium",
+      "font_size": 58,
+      "primary_color": "&H00FFFFFF",
+      "outline_color": "&H00000000",
+      "back_color": "&HFF000000",
+      "outline": 2.5,
+      "shadow": 0,
+      "alignment": 2,
+      "margin_l": 72,
+      "margin_r": 72,
+      "margin_v": 54
+    },
+    "CN": {
+      "font_name": "Noto Sans CJK SC Medium",
+      "font_size": 54,
+      "primary_color": "&H00A0E5FF",
+      "outline_color": "&H00000000",
+      "back_color": "&HFF000000",
+      "outline": 2.5,
+      "shadow": 0,
+      "alignment": 2,
+      "margin_l": 72,
+      "margin_r": 72,
+      "margin_v": 54
+    }
+  }
+}
