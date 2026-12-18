@@ -75,6 +75,11 @@ function restoreDeliveryProgress(storageKey, synthetic) {
 
 document.addEventListener('DOMContentLoaded', () => {
   if (test) return;
+  const span = document.getElementById('headerSpan');
+  if (span) {
+    const clock = ms => new Date(ms).toISOString().slice(11, 19);
+    span.textContent = deliveryBounds.map(clock).join(' – ');
+  }
   const exportButton = document.createElement('button');
   exportButton.id = 'finalizeDelivery';
   exportButton.className = 'primary';
@@ -117,11 +122,17 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await response.json();
       if (!response.ok) throw Error(data.error);
       result.textContent = '已校验 ' + data.cues + ' 条（保存版本 ' + data.revision + '） ';
+      const pack = document.createElement('a');
+      pack.href = '/exports/' + data.edition + '/delivery/bilingual.zip';
+      pack.download = 'bilingual-r' + data.revision + '.zip';
+      pack.textContent = ' 下载双语 ZIP ';
+      result.append(pack);
+      pack.click();
       for (const format of ['srt','ass']) {
         const link = document.createElement('a');
         link.href = '/exports/' + data.edition + '/delivery/draft.' + format;
         link.textContent = ' 下载 ' + format.toUpperCase() + ' ';
-        link.download = 'Day1_7030-7530.' + format;
+        link.download = 'bilingual-r' + data.revision + '.' + format;
         result.append(link);
       }
     } catch (error) {

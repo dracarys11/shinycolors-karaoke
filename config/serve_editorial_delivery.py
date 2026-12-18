@@ -4,9 +4,11 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from functools import partial
 from http import HTTPStatus
 from http.server import ThreadingHTTPServer
@@ -26,7 +28,9 @@ STUDIO_MIME = {
     'studio.js': 'text/javascript; charset=utf-8',
 }
 sys.path.insert(0, str(ROOT / 'tests'))
-from export_roundtrip_check import PLACEHOLDERS, classify, compare_progress
+from export_roundtrip_check import PLACEHOLDERS, classify, check, normalize, speaker_names, srt_body
+from production_fast_draft import stamp
+from srt_to_ass import Cue, DEFAULT_STYLE, build_ass, format_ass_time, format_line
 
 
 def read(path):
@@ -60,7 +64,14 @@ class Delivery:
         # Same JSON.stringify and numeric representation as the browser, including handoff removal.
         js = ("const d=JSON.parse(require('fs').readFileSync(process.argv[1]));"
               "delete d.review_handoff;process.stdout.write(JSON.stringify(d))")
-        self.binding = hashlib.sha256(subprocess.check_output(['node', '-e', js, str(source)])).hexdigest()
+        if shutil.which('node'):
+            serialized = subprocess.check_output(['node', '-e', js, str(source)])
+        else:
+            # Public demo and local ASR bundles use integer millisecond fields.
+            # Never accept mismatched bindings from other, legacy numeric encodings.
+            data.pop('review_handoff', None)
+            serialized = json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode()
+        self.binding = hashlib.sha256(serialized).hexdigest()
         self.bounds = data['audio_origin_ms'], data['audio_end_ms']
         self.progress = run / 'progress/speaker_review_progress.json'
         self.lock = Lock()
@@ -109,27 +120,44 @@ class Delivery:
             editions = self.run / 'exports'
             editions.mkdir(exist_ok=True)
             edition = Path(tempfile.mkdtemp(prefix=f'r{revision}-', dir=editions))
-            (edition / 'workbench').symlink_to(self.bundle, target_is_directory=True)
-            progress = edition / 'submitted_progress.json'
-            write_bytes(progress, json.dumps(p, ensure_ascii=False).encode())
-            plan = {'mode':'pipeline', 'batch':'fresh_e2e_20261107'}
-            write_bytes(edition / 'workflow_plan.json', json.dumps(plan).encode())
-            result = subprocess.run([sys.executable, '-B', str(ROOT / 'config/run_production_e2e_workflow.py'),
-                                     'finalize', '--run-dir', str(edition), '--progress', str(progress)],
-                                    cwd=ROOT, capture_output=True, text=True, timeout=360)
+            write_bytes(edition / 'submitted_progress.json', json.dumps(p, ensure_ascii=False).encode())
+            names = speaker_names(self.bundle / 'core.js')
+            rows = sorted((r for r in p['rows'] if classes['rows'][r['id']] == 'ELIGIBLE'),
+                          key=lambda r: (r['start_ms'], r['end_ms']))
+            cues, blocks = [], []
+            for i, row in enumerate(rows, 1):
+                start, end = row['start_ms'], row['end_ms']
+                body = srt_body(row, names)
+                blocks.append(f"{i}\n{stamp(start)} --> {stamp(end)}\n{body}")
+                cues.append(Cue(i, start, end, tuple(body.split('\n')),
+                                len(normalize(row['ja']).split('\n'))))
+            style = read(DEFAULT_STYLE)
+            # Keep both languages in one ASS event, even for simultaneous speakers.
             delivery = edition / 'delivery'
-            if result.returncode:
-                detail = (result.stderr or result.stdout)[-500:]
-                raise ValueError('生产导出未通过，详见 ' + str(edition) + ' ' + detail)
-            receipt = read(delivery / 'SUBTITLE_DELIVERY_RECEIPT.json')
-            diff = compare_progress(p, read(delivery / 'draft_progress.json'))
-            write_bytes(delivery / 'progress_check.json', json.dumps(diff, ensure_ascii=False).encode())
-            if (receipt['roundtrip_check']['status'] != 'PASS' or
-                    count != receipt['deliverable_srt']['cues'] or diff['status'] != 'PASS'):
-                raise ValueError('导出与保存的进度不一致，详见 ' + str(delivery))
-            link = edition / 'publish'
-            link.symlink_to(delivery, target_is_directory=True)
-            link.replace(self.run / 'delivery')
+            write_bytes(delivery / 'draft.srt', ('\n\n'.join(blocks) + '\n').encode())
+            write_bytes(delivery / 'draft.ass', build_ass(cues, style).encode())
+            report = check(p, self.bounds, srt_text=(delivery / 'draft.srt').read_text(encoding='utf8'),
+                           names=names)
+            events = [line.split(',', 9) for line in (delivery / 'draft.ass').read_text(
+                encoding='utf8').splitlines() if line.startswith('Dialogue:')]
+            if report['status'] != 'PASS' or len(events) != count:
+                raise ValueError('导出的字幕与保存进度不一致')
+            for cue, event in zip(cues, events):
+                expected = r'\N'.join(format_line(line, 'JP' if n < cue.japanese_lines else 'CN', style)
+                                      for n, line in enumerate(cue.lines))
+                if (len(event) != 10 or event[1:3] != [format_ass_time(cue.start_ms),
+                                                      format_ass_time(cue.end_ms)] or event[9] != expected):
+                    raise ValueError(f'第 {cue.index} 条 ASS 回读不一致')
+            write_bytes(delivery / 'SUBTITLE_DELIVERY_RECEIPT.json', json.dumps(dict(
+                revision=revision, roundtrip_check=report, bilingual_ass_events=len(events)
+            ), ensure_ascii=False, indent=2).encode())
+            with zipfile.ZipFile(delivery / 'bilingual.zip', 'x', zipfile.ZIP_DEFLATED) as archive:
+                for filename in ('draft.srt', 'draft.ass'):
+                    archive.write(delivery / filename, filename)
+            with self.lock:
+                if self.current() != p:
+                    raise FileExistsError('导出期间进度已更新，请重试')
+                write_bytes(self.run / 'latest-export.txt', edition.name.encode())
             return {'revision':revision, 'cues':count, 'edition':edition.name}
 
 
@@ -167,7 +195,8 @@ class Handler(ReviewHandler):
             conflicts = self.delivery.progress.parent / 'conflicts'
             branches = sorted(p.name for p in conflicts.glob('*.json'))
             client = (ROOT / 'config/review_ui/delivery_client.js').read_text()
-            return self.respond(200, ('const deliverySnapshot=' + snapshot + ';\n' +
+            return self.respond(200, ('const deliveryBounds=' + json.dumps(self.delivery.bounds) + ';\n' +
+                                     'const deliverySnapshot=' + snapshot + ';\n' +
                                      'const deliveryConflicts=' + json.dumps(branches) + ';\n' +
                                      client + '\n' + core).encode(), 'text/javascript; charset=utf-8')
         if path in ('/', '/review.html', '/review-classic.html'):
@@ -184,8 +213,11 @@ class Handler(ReviewHandler):
             return self.respond(200, {'run':str(self.delivery.run), 'binding':self.delivery.binding})
         if path == '/api/progress':
             return self.respond(200, self.delivery.current())
-        if (path in ('/delivery/draft.srt', '/delivery/draft.ass') or
-                re.fullmatch(r'/exports/r[0-9]+-[a-z0-9_]+/delivery/draft\.(?:srt|ass)', path)):
+        if path in ('/delivery/draft.srt', '/delivery/draft.ass'):
+            latest = self.delivery.run / 'latest-export.txt'
+            if latest.exists():
+                path = '/exports/' + latest.read_text() + path
+        if re.fullmatch(r'/exports/r[0-9]+-[a-z0-9_]+/delivery/(?:draft\.(?:srt|ass)|bilingual\.zip)', path):
             artifact = self.delivery.run / path[1:]
             if artifact.is_file():
                 return self.respond(200, artifact.read_bytes(), 'application/octet-stream')
@@ -218,13 +250,29 @@ class Handler(ReviewHandler):
             self.respond(HTTPStatus.UNPROCESSABLE_ENTITY, {'error':str(exc)})
 
 
-if __name__ == '__main__':
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--run-dir', type=Path, required=True)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument('--run-dir', type=Path)
+    target.add_argument('--demo', action='store_true', help='Create or resume a local offline Studio demo')
     parser.add_argument('--port', type=int, default=19392)
     parser.add_argument('--studio', action='store_true', help='Use the Studio interface at /review.html')
     args = parser.parse_args()
+    if args.demo:
+        demo = ROOT / '.studio-demo'
+        if not demo.exists():
+            subprocess.run([sys.executable, '-B', str(ROOT/'examples/studio_demo.py'), str(demo)], check=True)
+        args.run_dir = demo / 'run'
+        args.studio = True
     state = Delivery(args.run_dir.resolve())
     handler = partial(Handler, delivery=state, studio=args.studio)
     with ThreadingHTTPServer(('127.0.0.1', args.port), handler) as server:
-        server.serve_forever()
+        print(f'http://127.0.0.1:{server.server_port}/review.html', flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == '__main__':
+    main()

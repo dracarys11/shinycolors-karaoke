@@ -28,6 +28,7 @@ class Cue:
     start_ms: int
     end_ms: int
     lines: tuple[str, ...]
+    japanese_lines: int | None = None
 
 
 def parse_time(value: str) -> int:
@@ -185,7 +186,10 @@ def build_ass(cues: list[Cue], style: dict, title: str = "Shiny Colors Japanese-
         end_ass = format_ass_time(cue.end_ms)
         if to_centiseconds(cue.end_ms) <= to_centiseconds(cue.start_ms):
             raise ValueError(f"Cue {cue.index} collapses after ASS centisecond conversion")
-        line_styles = choose_line_styles(cue.lines, style)
+        if cue.japanese_lines is None:
+            line_styles = choose_line_styles(cue.lines, style)
+        else:
+            line_styles = ["JP"] * cue.japanese_lines + ["CN"] * (len(cue.lines) - cue.japanese_lines)
         cue_override = find_cue_layout_override(cue, style)
         if cue_override:
             order = cue_override["line_order"]

@@ -18,7 +18,7 @@ from agy_audio_pipeline import (
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Deterministic AGY local audio transcription and translation pipeline.",
+        description="AGY transcription or local Japanese ASR (Whisper, Qwen, Parakeet).",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument("--audio", "-a", required=True, type=Path,
@@ -49,15 +49,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="Disable safe caching; force re-execution of all chunks")
     parser.add_argument("--dry-run", action="store_true",
                         help="Probe and slice audio, build manifest and tasks without calling AGY")
-    parser.add_argument("--runner", choices=["agy", "fake"], default="agy",
-                        help="Backend runner: 'agy' for installed AGY CLI, 'fake' for offline testing")
+    parser.add_argument("--runner", choices=["agy", "fake", "whisper", "qwen", "parakeet"], default="agy",
+                        help="Use whisper, qwen or parakeet for local --fast-ja, fake for tests")
     return parser.parse_args(argv)
 
 
 def validate_args(args: argparse.Namespace) -> None:
     if args.fast_ja:
         args.mode = "fast-ja"
-    if args.model is None:
+    if args.model is None and args.runner in ("agy", "fake"):
         args.model = "gemini-3.8-flash-low" if args.mode == "fast-ja" else "gemini-3.8-flash-high"
     if not args.audio.is_file():
         raise FileNotFoundError(f"Input audio does not exist: {args.audio}")
@@ -79,8 +79,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     try:
         validate_args(args)
+        if args.runner in ("whisper", "qwen", "parakeet"):
+            from local_fast_ja import run
+            print(json.dumps(run(args), ensure_ascii=False, indent=2))
+            return 0
     except Exception as exc:
-        print(f"[ERROR] Argument validation failed: {exc}", file=sys.stderr)
+        print(f"[ERROR] Transcription setup or local inference failed: {exc}", file=sys.stderr)
         return 1
 
     include_project_root = not args.no_deny_project_root

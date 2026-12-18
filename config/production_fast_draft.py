@@ -227,6 +227,10 @@ def build(review_base_path, fast_ja_dir, updates_path, audio_path, origin_ms, en
     else:
         remaining_questions = []
     records, fj_receipt, fj_manifest = load_fast_ja(fast_ja_dir, origin_ms)
+    local = base.get('local_runner')
+    if local and (base['audio_sha256'] != sha256_file(audio_path) or
+                  (origin_ms, end_ms) != (base['source_start_ms'], base['source_end_ms'])):
+        raise ValueError('本地底稿的音频或时间范围不匹配')
     anchor_dicts = [dict(id=e['id'], ja=e['ja'], zh=e.get('zh', '') or '',
                          start_ms=e['start_ms'], end_ms=e['end_ms'])
                     for e in anchors]
@@ -268,7 +272,9 @@ def build(review_base_path, fast_ja_dir, updates_path, audio_path, origin_ms, en
                   evidence=dict(fw='\n'.join(anchors_by_id[a]['ja'] for a in cue['anchor_ids'])),
                   memory=[], content_risk_flags=flags, content_risk_notes=[],
                   agent_decision=dict(risk=decision_risk, reason=decision_reason))
-        if cue['kind'] == 'fast_ja':
+        if local and local != 'whisper':
+            ev['evidence'] = {}
+        if cue['kind'] == 'fast_ja' and not fj_receipt.get('runner'):
             ev['evidence']['agy_audio'] = cue['ja']
         page_events.append(ev)
     version = m2_v2_core.version(page_events)
@@ -276,7 +282,7 @@ def build(review_base_path, fast_ja_dir, updates_path, audio_path, origin_ms, en
     page_base = dict(schema=PAGE_SCHEMA, batch=batch_label, run_id=run_id, version=version,
                      audio_sha256=audio_sha, audio_file='review_audio.wav',
                      audio_origin_ms=origin_ms, source_start_ms=origin_ms,
-                     source_end_ms=end_ms, scribe_absent=False, events=page_events)
+                     source_end_ms=end_ms, scribe_absent=bool(local), events=page_events)
     (out_dir / 'draft_cues.json').write_text(
         json.dumps(cues, ensure_ascii=False, indent=2), encoding='utf-8')
     (out_dir / 'draft_ja.srt').write_text(srt_text(cues, 'ja'), encoding='utf-8')
