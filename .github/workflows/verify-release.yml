@@ -1,0 +1,19 @@
+name: Verify public downloads
+on:
+  push:
+    branches: ['codex/verify-v1.0.0']
+permissions: {}
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Download published assets anonymously and verify both archives
+        run: |
+          set -euo pipefail
+          for file in SHA256SUMS.txt ShinyColors-Studio-Windows-x64.zip ShinyColors-Studio-macOS-arm64.zip; do
+            curl -fsSL --retry 2 --max-time 120 "https://github.com/dracarys11/shinycolors-karaoke/releases/download/v1.0.0/$file" -o "$file"
+          done
+          cat SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          for file in *.zip; do unzip -tq "$file"; done
