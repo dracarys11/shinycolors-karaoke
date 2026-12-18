@@ -1,0 +1,35 @@
+{
+  "cast": "config/shinycolors_28_style_actor_map.json",
+  "project_terms": "projects/m2_scribe_v2_pilot_2026-10-26/toolkit/keyterms_batch05.json",
+  "history": {
+    "examples": {},
+    "recording": ""
+  },
+  "readings": {
+    "櫻木真乃": [
+      "櫻木まの",
+      "さくらぎまの"
+    ],
+    "真乃": [
+      "まの"
+    ],
+    "有栖川夏葉": [
+      "有栖川なつは",
+      "ありすがわなつは"
+    ],
+    "夏葉": [
+      "なつは"
+    ],
+    "鈴木羽那": [
+      "鈴木はな",
+      "すずきはな"
+    ],
+    "福丸小糸": [
+      "福丸こいと",
+      "ふくまるこいと"
+    ],
+    "紗蘭": [
+      "さらん"
+    ]
+  }
+}

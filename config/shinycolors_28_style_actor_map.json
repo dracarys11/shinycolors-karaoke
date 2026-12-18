@@ -1,0 +1,261 @@
+{
+  "schema": "shinycolors-ass-style-actor-map-v1",
+  "description": "Mapping from Aegisub [V4+ Styles] style names (Style storage: 闪耀色彩, 28 idols) to official Japanese voice actor names used in ASS Event Name (speaker/actor) field.",
+  "style_storage": "闪耀色彩",
+  "style_to_actor": {
+    "巡": "峯田茉優",
+    "纱兰兰": "田嶌紗蘭",
+    "羽那": "三川華月",
+    "真乃": "関根瞳",
+    "灯织": "近藤玲奈",
+    "恋钟": "礒部花凜",
+    "摩美美": "菅沼千紗",
+    "咲耶": "八巻アンナ",
+    "三峰": "希水しお",
+    "雾子": "結名美月",
+    "果穗": "河野ひより",
+    "巧克先辈": "白石晴香",
+    "树里": "永井真里子",
+    "凛世": "丸岡和佳奈",
+    "夏叶": "涼本あきほ",
+    "甘奈": "黒木ほの香",
+    "甜花": "前川涼子",
+    "千雪": "芝崎典子",
+    "朝日": "田中有紀",
+    "冬优子": "幸村恵理",
+    "爱依": "北原沙弥香",
+    "优酱": "和久井優",
+    "小土": "土屋李央",
+    "美保": "岡咲美保",
+    "日花": "紫月杏朱彩",
+    "美琴": "山根綺",
+    "luka": "川口莉奈",
+    "小羊": "小澤麗那"
+  },
+  "members": [
+    {
+      "style": "巡",
+      "actor": "峯田茉優",
+      "character_jp": "八宮めぐる",
+      "character_zh": "八宫巡",
+      "unit": "illumination STARS",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "纱兰兰",
+      "actor": "田嶌紗蘭",
+      "character_jp": "福丸小糸",
+      "character_zh": "福丸小糸",
+      "unit": "noctchill",
+      "style_basis": "actor_nickname"
+    },
+    {
+      "style": "羽那",
+      "actor": "三川華月",
+      "character_jp": "鈴木羽那",
+      "character_zh": "铃木羽那",
+      "unit": "CoMETIK",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "真乃",
+      "actor": "関根瞳",
+      "character_jp": "櫻木真乃",
+      "character_zh": "樱木真乃",
+      "unit": "illumination STARS",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "灯织",
+      "actor": "近藤玲奈",
+      "character_jp": "風野灯織",
+      "character_zh": "风野灯织",
+      "unit": "illumination STARS",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "恋钟",
+      "actor": "礒部花凜",
+      "character_jp": "月岡恋鐘",
+      "character_zh": "月冈恋钟",
+      "unit": "L'Antica",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "摩美美",
+      "actor": "菅沼千紗",
+      "character_jp": "田中摩美々",
+      "character_zh": "田中摩美美",
+      "unit": "L'Antica",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "咲耶",
+      "actor": "八巻アンナ",
+      "character_jp": "白瀬咲耶",
+      "character_zh": "白濑咲耶",
+      "unit": "L'Antica",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "三峰",
+      "actor": "希水しお",
+      "character_jp": "三峰結華",
+      "character_zh": "三峰结华",
+      "unit": "L'Antica",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "雾子",
+      "actor": "結名美月",
+      "character_jp": "幽谷霧子",
+      "character_zh": "幽谷雾子",
+      "unit": "L'Antica",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "果穗",
+      "actor": "河野ひより",
+      "character_jp": "小宮果穂",
+      "character_zh": "小宫果穗",
+      "unit": "放課後クライマックスガールズ",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "巧克先辈",
+      "actor": "白石晴香",
+      "character_jp": "園田智代子",
+      "character_zh": "园田智代子",
+      "unit": "放課後クライマックスガールズ",
+      "style_basis": "character_nickname"
+    },
+    {
+      "style": "树里",
+      "actor": "永井真里子",
+      "character_jp": "西城樹里",
+      "character_zh": "西城树里",
+      "unit": "放課後クライマックスガールズ",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "凛世",
+      "actor": "丸岡和佳奈",
+      "character_jp": "杜野凛世",
+      "character_zh": "杜野凛世",
+      "unit": "放課後クライマックスガールズ",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "夏叶",
+      "actor": "涼本あきほ",
+      "character_jp": "有栖川夏葉",
+      "character_zh": "有栖川夏叶",
+      "unit": "放課後クライマックスガールズ",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "甘奈",
+      "actor": "黒木ほの香",
+      "character_jp": "大崎甘奈",
+      "character_zh": "大崎甘奈",
+      "unit": "ALSTROEMERIA",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "甜花",
+      "actor": "前川涼子",
+      "character_jp": "大崎甜花",
+      "character_zh": "大崎甜花",
+      "unit": "ALSTROEMERIA",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "千雪",
+      "actor": "芝崎典子",
+      "character_jp": "桑山千雪",
+      "character_zh": "桑山千雪",
+      "unit": "ALSTROEMERIA",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "朝日",
+      "actor": "田中有紀",
+      "character_jp": "芹沢あさひ",
+      "character_zh": "芹泽朝日",
+      "unit": "Straylight",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "冬优子",
+      "actor": "幸村恵理",
+      "character_jp": "黛冬優子",
+      "character_zh": "黛冬优子",
+      "unit": "Straylight",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "爱依",
+      "actor": "北原沙弥香",
+      "character_jp": "和泉愛依",
+      "character_zh": "和泉爱依",
+      "unit": "Straylight",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "优酱",
+      "actor": "和久井優",
+      "character_jp": "浅倉透",
+      "character_zh": "浅仓透",
+      "unit": "noctchill",
+      "style_basis": "actor_nickname"
+    },
+    {
+      "style": "小土",
+      "actor": "土屋李央",
+      "character_jp": "樋口円香",
+      "character_zh": "樋口圆香",
+      "unit": "noctchill",
+      "style_basis": "actor_nickname"
+    },
+    {
+      "style": "美保",
+      "actor": "岡咲美保",
+      "character_jp": "市川雛菜",
+      "character_zh": "市川雏菜",
+      "unit": "noctchill",
+      "style_basis": "actor_given_name"
+    },
+    {
+      "style": "日花",
+      "actor": "紫月杏朱彩",
+      "character_jp": "七草にちか",
+      "character_zh": "七草日花",
+      "unit": "SHHis",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "美琴",
+      "actor": "山根綺",
+      "character_jp": "緋田美琴",
+      "character_zh": "绯田美琴",
+      "unit": "SHHis",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "luka",
+      "actor": "川口莉奈",
+      "character_jp": "斑鳩ルカ",
+      "character_zh": "斑鸠卢卡",
+      "unit": "CoMETIK",
+      "style_basis": "character_name"
+    },
+    {
+      "style": "小羊",
+      "actor": "小澤麗那",
+      "character_jp": "郁田はるき",
+      "character_zh": "郁田阳希",
+      "unit": "CoMETIK",
+      "style_basis": "character_or_member_nickname"
+    }
+  ]
+}

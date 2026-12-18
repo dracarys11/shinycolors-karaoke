@@ -1,0 +1,16 @@
+.env*
+.venv*
+__pycache__/
+*.wav
+*.mp4
+*.npz
+*.npy
+*.ckpt
+*.pt
+*.srt
+*.ass
+*.sqlite*
+*.log
+progress/
+deliverables/
+*.jsonl

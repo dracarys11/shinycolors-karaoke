@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Day1 听校工作台 · Bilingual Audio Review Studio</title>
+  <link rel="stylesheet" href="/ui/studio.css">
+</head>
+<body>
+  <div class="studio-app" id="studioApp">
+    <!-- Hidden native media & core state hooks kept intact for core.js & delivery_client.js -->
+    <audio id="audio" preload="metadata" hidden></audio>
+    <input id="seek" type="range" step="0.01" aria-label="局部试听位置" hidden>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+    <input id="legacyFile" type="file" accept=".json,application/json" hidden>
+
+    <!-- Top Command Header -->
+    <header class="studio-header">
+      <div class="header-left">
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M2 8v0M5 5v6M8 3v10M11 5v6M14 7v2"/>
+            </svg>
+          </span>
+          <h1 class="brand-title">Day1 听校工作台</h1>
+          <span class="badge-neutral tabular" id="headerSpan">01:10:30 – 01:15:30</span>
+        </div>
+
+        <div class="queue-mode-group" role="group" aria-label="队列模式">
+          <button type="button" id="fullQueue" class="seg-btn is-active">完整队列</button>
+          <button type="button" id="trial" class="seg-btn">试审样本</button>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="progress-summary" aria-live="polite">
+          <div class="progress-bar-track" aria-hidden="true">
+            <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+          </div>
+          <span id="stats" class="stats-text tabular">加载中…</span>
+        </div>
+        <span id="editorEffort" class="effort-text tabular"></span>
+      </div>
+
+      <div class="header-right">
+        <span id="status" class="status-pill" role="status" aria-live="polite">就绪</span>
+        <button type="button" id="undo" class="btn btn-ghost btn-sm" title="撤销结构操作 (⌘/Ctrl+Z)">暂无可撤销操作</button>
+        <!-- delivery_client.js mounts #finalizeDelivery before #backup -->
+        <button type="button" id="backup" class="btn btn-secondary btn-sm">导出进度</button>
+        <button type="button" id="srt" hidden>导出日中 SRT 草稿</button>
+        <button type="button" id="ass" hidden>导出三人 ASS 候选</button>
+
+        <div class="menu-anchor" id="dataMenuWrap">
+          <button type="button" id="dataMenuBtn" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="dataMenu">
+            <span>导入 / 冲突</span>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 4.5L6 7.5L9 4.5"/>
+            </svg>
+          </button>
+          <div class="popover-menu" id="dataMenu" hidden>
+            <button type="button" id="import" class="menu-item">导入进度 JSON…</button>
+            <button type="button" id="legacy" class="menu-item">导入旧版进度…</button>
+            <div id="conflicts" class="conflicts-box"></div>
+            <a href="/review-classic.html" class="menu-item">打开旧版工作台</a>
+            <p class="menu-footnote">核听、文本/时间判断与人物判断相互独立；播放不会授予人工确认。</p>
+          </div>
+        </div>
+
+        <button type="button" id="shortcutsBtn" class="btn btn-ghost btn-icon btn-sm" title="键盘快捷键 (?)" aria-label="查看键盘快捷键">?</button>
+      </div>
+      <div id="deliveryFeedback"></div>
+    </header>
+
+    <!-- Upper Waveform & Transport Deck -->
+    <section class="deck-panel" aria-label="音频波形与时间轴">
+      <div class="transport-bar">
+        <div class="transport-group">
+          <button type="button" id="btnPlayPause" class="btn btn-primary btn-sm" title="播放 / 暂停 (Space)">
+            <svg class="icon-play" width="13" height="13" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M3.5 2.5L11.5 7L3.5 11.5V2.5Z"/></svg>
+            <span id="playPauseLabel">播放</span>
+          </button>
+          <button type="button" id="play" class="btn btn-secondary btn-sm" title="播放当前发言 (P)">听本句</button>
+          <button type="button" id="loopCurrent" class="btn btn-secondary btn-sm" title="循环当前发言 (L)">循环本句</button>
+          <button type="button" id="playTail" class="btn btn-ghost btn-sm" title="回放结束前 0.3 秒 ([)">尾端 0.3s</button>
+          <button type="button" id="context" class="btn btn-ghost btn-sm" title="听当前 20s 窗口 (W)">听全窗</button>
+          <button type="button" id="pause" class="btn btn-ghost btn-sm" hidden>暂停</button>
+          <div class="divider-v" aria-hidden="true"></div>
+          <button type="button" id="back" class="btn btn-ghost btn-sm tabular" title="后退 1 秒">−1s</button>
+          <button type="button" id="forward" class="btn btn-ghost btn-sm tabular" title="前进 1 秒">+1s</button>
+          <label class="speed-select-wrap" title="播放速度">
+            <span class="sr-only">播放速度</span>
+            <select id="speed" aria-label="播放速度" class="select-compact tabular">
+              <option value="1">1.0×</option>
+              <option value="0.75">0.75×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1.25">1.25×</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="transport-center">
+          <div id="clock" class="clock-readout tabular">原片 01:10:30.872</div>
+          <div id="preview" class="live-subtitle-strip" aria-live="off"></div>
+        </div>
+
+        <div class="transport-group">
+          <div class="ab-loop-popover-wrap">
+            <button type="button" id="abToggleBtn" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="abPopover">
+              A-B 循环
+            </button>
+            <div class="popover-menu popover-ab" id="abPopover" hidden>
+              <div class="ab-row">
+                <label>A <input id="loopA" class="input-mono tabular" size="12" placeholder="HH:MM:SS.mmm"></label>
+                <button type="button" id="setA" class="btn btn-ghost btn-xs">设当前</button>
+              </div>
+              <div class="ab-row">
+                <label>B <input id="loopB" class="input-mono tabular" size="12" placeholder="HH:MM:SS.mmm"></label>
+                <button type="button" id="setB" class="btn btn-ghost btn-xs">设当前</button>
+              </div>
+              <label class="ab-check">
+                <input id="loop" type="checkbox">
+                <span>启用 A-B 区间循环</span>
+              </label>
+            </div>
+          </div>
+
+          <span id="rangeReadout" class="range-pill tabular" hidden></span>
+          <button type="button" id="playRangeBtn" class="btn btn-ghost btn-sm" hidden>听选区</button>
+          <button type="button" id="loopRangeBtn" class="btn btn-ghost btn-sm" hidden>循环选区</button>
+
+          <div class="divider-v" aria-hidden="true"></div>
+          <button type="button" id="zoomOutBtn" class="btn btn-ghost btn-xs" title="缩小波形 (-)">−</button>
+          <button type="button" id="zoomInBtn" class="btn btn-ghost btn-xs" title="放大波形 (+)">+</button>
+          <button type="button" id="fitCueBtn" class="btn btn-ghost btn-sm" title="适应当前发言视野">聚焦本句</button>
+          <button type="button" id="fitWinBtn" class="btn btn-ghost btn-sm" title="全窗口 20s 概览">全窗</button>
+          <button type="button" id="mergeMarkedBtn" class="btn btn-ghost btn-sm" hidden>合并选中</button>
+        </div>
+      </div>
+
+      <div id="timelineHost" class="timeline-host"></div>
+      <div class="timeline-hint-bar">
+        <span>拖动区块两端调轴 · 拖动中部平移 · 空白拖选片段试听 · Alt 拖动画布平移 · Ctrl/⌘ 滚轮缩放 · Ctrl/Shift 点击多选合并</span>
+        <span id="windowInfo" class="tabular"></span>
+      </div>
+    </section>
+
+    <!-- Lower Dual-Pane Workstation -->
+    <div class="workbench-split">
+      <!-- Left Pane: Window & Cue Queue -->
+      <aside class="queue-pane" aria-label="窗口与句目队列">
+        <div class="queue-controls">
+          <div class="window-nav-row">
+            <button type="button" id="prev" class="btn btn-ghost btn-sm" title="上一窗口">◀</button>
+            <select id="windows" aria-label="连续窗口" class="select-window tabular"></select>
+            <button type="button" id="next" class="btn btn-secondary btn-sm" title="跳转下一未解决窗口">下一未解决</button>
+          </div>
+
+          <div class="window-heatbar" id="windowHeatbar" role="navigation" aria-label="15 个连续窗口总览"></div>
+
+          <div class="queue-filter-row" id="preeditNavigation">
+            <div class="scope-tabs" id="scopeTabs" role="tablist" aria-label="审核队列筛选"></div>
+            <select id="preeditScope" aria-label="查看队列" hidden></select>
+          </div>
+
+          <div class="queue-step-row">
+            <div class="step-controls">
+              <button type="button" id="preeditBack" class="btn btn-ghost btn-xs" title="上一处 (K)">‹ 上一处</button>
+              <span id="preeditQueueStatus" class="queue-counter tabular" role="status"></span>
+              <button type="button" id="preeditNext" class="btn btn-ghost btn-xs" title="下一处 (J)">下一处 ›</button>
+            </div>
+            <div class="jump-group">
+              <input id="jump" class="input-jump tabular" size="5" placeholder="#句号" aria-label="定位原句号">
+              <button type="button" id="go" class="btn btn-ghost btn-xs">定位</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="warning" class="warning-banner" role="alert"></div>
+        <div id="tracks" class="cue-list" role="list" aria-label="当前窗口发言列表"></div>
+
+        <div class="queue-footer">
+          <button type="button" id="add" class="btn btn-secondary btn-sm">+ 新增发言</button>
+          <button type="button" id="split" class="btn btn-secondary btn-sm">拆分当前</button>
+          <button type="button" id="saveWindow" class="btn btn-ghost btn-sm">保存窗口</button>
+        </div>
+      </aside>
+
+      <!-- Right Pane: Focused Cue Inspector & ASR Evidence Workbench -->
+      <main class="inspector-pane" id="inspectorPane">
+        <div id="overlayHost" class="overlay-host" hidden></div>
+
+        <section id="editor" class="inspector-editor" hidden>
+          <!-- 1. Cue Header + Quick Actions -->
+          <div class="inspector-header">
+            <div class="inspector-title-group">
+              <h2 id="editTitle" class="inspector-title tabular">编辑发言</h2>
+              <span id="cueDurationBadge" class="duration-pill tabular"></span>
+            </div>
+            <div class="inspector-header-actions">
+              <button type="button" id="cuePrevBtn" class="btn btn-ghost btn-xs" title="上一句 (K)">↑ 上句</button>
+              <button type="button" id="cueNextBtn" class="btn btn-ghost btn-xs" title="下一句 (J)">↓ 下句</button>
+              <div class="divider-v" aria-hidden="true"></div>
+              <button type="button" id="cueUnmergeBtn" class="btn btn-secondary btn-xs" hidden>取消合并</button>
+              <button type="button" id="cueMergeBtn" class="btn btn-ghost btn-xs">合并…</button>
+              <button type="button" id="cueSplitBtn" class="btn btn-ghost btn-xs">拆分</button>
+            </div>
+          </div>
+
+          <!-- 2. Speaker Identity Strip -->
+          <div class="speaker-bar">
+            <div class="speaker-pills" id="speakerPills" role="radiogroup" aria-label="说话人选择">
+              <button type="button" class="spk-pill" data-speaker="A"><span class="spk-dot spk-a"></span><kbd>1</kbd> 峯田茉優</button>
+              <button type="button" class="spk-pill" data-speaker="B"><span class="spk-dot spk-b"></span><kbd>2</kbd> 田嶌紗蘭</button>
+              <button type="button" class="spk-pill" data-speaker="C"><span class="spk-dot spk-c"></span><kbd>3</kbd> 三川華月</button>
+              <button type="button" class="spk-pill" data-speaker=""><span class="spk-dot spk-none"></span><kbd>0</kbd> 待归属</button>
+            </div>
+            <select id="speaker" aria-label="说话人" hidden>
+              <option value="">待归属／其他声音</option>
+              <option value="A">峯田茉優</option>
+              <option value="B">田嶌紗蘭</option>
+              <option value="C">三川華月</option>
+            </select>
+            <div class="identity-commit-group">
+              <span id="identityStatePill" class="verify-state-badge">身份待核</span>
+              <button type="button" id="accept" class="btn btn-accent-outline btn-sm" title="显式接受当前说话人身份">接受人物身份</button>
+            </div>
+          </div>
+
+          <!-- 3. Precision Timing Strip -->
+          <div id="times" class="timing-grid"></div>
+
+          <!-- 4. Bilingual Subtitle Editor -->
+          <div class="bilingual-grid">
+            <label class="field-card">
+              <div class="field-header">
+                <span class="field-label">日文原文 (JA)</span>
+                <span class="field-meta tabular" id="jaCount">0 字</span>
+              </div>
+              <textarea id="ja" rows="2" spellcheck="false" lang="ja"></textarea>
+            </label>
+            <label class="field-card">
+              <div class="field-header">
+                <span class="field-label">中文译文 (ZH)</span>
+                <span class="field-meta tabular" id="zhCount">0 字</span>
+              </div>
+              <textarea id="zh" rows="2" lang="zh-CN"></textarea>
+            </label>
+          </div>
+
+          <!-- 5. ASR Evidence & Dispute Resolution Workbench (sentence_editor.js mounts #sentenceEvidence right after #ja label) -->
+          <div class="note-row">
+            <label class="note-field">
+              <span class="field-label">审核备注</span>
+              <textarea id="note" rows="1" placeholder="记录听校备注或争议原因…"></textarea>
+            </label>
+          </div>
+
+          <!-- 6. Sticky Verification & Commit Footer -->
+          <footer class="commit-bar">
+            <div class="verification-pills">
+              <label class="check-chip is-readonly" title="由人物、文本、时间及待翻译状态自动派生">
+                <input type="checkbox" id="pending" disabled>
+                <span id="pendingLabel">尚有待核项目</span>
+              </label>
+              <label class="check-chip">
+                <input type="checkbox" id="textChecked">
+                <span>日中文本已核对</span>
+              </label>
+              <label class="check-chip">
+                <input type="checkbox" id="timeChecked">
+                <span>独立时间轴已核对</span>
+              </label>
+            </div>
+            <div class="commit-actions">
+              <button type="button" id="delete" class="btn btn-danger-ghost btn-sm">删除</button>
+              <button type="button" id="cancel" class="btn btn-ghost btn-sm">还原</button>
+              <button type="button" id="save" class="btn btn-secondary btn-sm" title="保存工作草稿 (⌘/Ctrl+S)">保存草稿</button>
+              <button type="button" id="submitReview" class="btn btn-primary btn-sm">提交文本/时间核对</button>
+            </div>
+          </footer>
+
+          <!-- 7. Secondary Provenance Audit -->
+          <details class="raw-history-details">
+            <summary>原始来源快照与修改历史</summary>
+            <pre id="evidence"></pre>
+          </details>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Dialog -->
+  <dialog id="shortcutsDialog" class="studio-dialog" aria-labelledby="shortcutsTitle">
+    <div class="dialog-header">
+      <h3 id="shortcutsTitle">听校快捷键</h3>
+      <button type="button" id="closeShortcutsBtn" class="btn btn-ghost btn-xs" aria-label="关闭">✕</button>
+    </div>
+    <div class="shortcuts-grid">
+      <div class="shortcut-item"><kbd>Space</kbd><span>播放 / 暂停</span></div>
+      <div class="shortcut-item"><kbd>P</kbd><span>播放当前发言</span></div>
+      <div class="shortcut-item"><kbd>L</kbd><span>循环当前发言</span></div>
+      <div class="shortcut-item"><kbd>[</kbd><span>回放结束前 0.3 秒</span></div>
+      <div class="shortcut-item"><kbd>W</kbd><span>试听当前 20s 窗口</span></div>
+      <div class="shortcut-item"><kbd>J</kbd> / <kbd>K</kbd><span>下一处 / 上一处待核</span></div>
+      <div class="shortcut-item"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>0</kbd><span>指定说话人 A / B / C / 待归属</span></div>
+      <div class="shortcut-item"><kbd>Shift</kbd> + <kbd>A</kbd><span>接受当前说话人身份</span></div>
+      <div class="shortcut-item"><kbd>⌘/Ctrl</kbd> + <kbd>S</kbd><span>保存当前草稿</span></div>
+      <div class="shortcut-item"><kbd>⌘/Ctrl</kbd> + <kbd>Z</kbd><span>撤销新增 / 拆分 / 删除 / 调轴</span></div>
+      <div class="shortcut-item"><kbd>+</kbd> / <kbd>-</kbd><span>放大 / 缩小时间轴</span></div>
+    </div>
+  </dialog>
+
+  <script src="speaker_progress_migration.js"></script>
+  <script src="core.js"></script>
+  <script src="/ui/timeline_studio.js"></script>
+  <script src="/ui/extension_studio.js"></script>
+  <script src="/ui/studio.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "projects/shared_review_workbench/build/core.js": "af08c04b2516e7c3b1e8023a21010b172406187b89fbdf9b9ee8ddd429521d41",
+  "projects/shared_review_workbench/build/review.html": "b9f3c028b0f641bc79aa2620175fd2723eb3a7a500c9c24b5e6faeab0b56504f",
+  "projects/shared_review_workbench/build/speaker_progress_migration.js": "e2fd4f4d486d9d835bf6fe1485f363b5103a4e6a92b33db594a6655fc2ae4938",
+  "config/review_ui/extension.js": "a83753dc17804e6497bbd7f2faa9ce478f98bc15806f61b2cfdad3a5e31bc3ca",
+  "config/review_ui/continuation.py": "d3d70bf5f2ad03ac2937f00f2e358511fcf45927b557c49bdb856ee19c67d1e5",
+  "projects/run02_ux_workbench_2026-11-06/app/timeline.js": "c07399feb66f8e4ac27e58245a9be1aefcbfea973ae3b85e2d32d63c81ecbaf1",
+  "projects/run02_ux_workbench_2026-11-06/tools/precompute_peaks.py": "ad572f063f184fd7082b9b28124ba50a1ef0349314ef79fea10f76db5add3d03",
+  "config/review_ui/timeline.js": "c1a183b1c5e95e18d11f3f3c6550cfcfe07f0f045634b8622b9caa65b7e252b0",
+  "projects/shared_review_workbench/src/draft_export.js": "d64e7e392febce8bc6f0471931fe5c598cd0e8d9c642ebae2e16e0dd5f9cf406",
+  "projects/three_speaker_continuation_20261105/run_04_fw25/workbench/progress_codec.js": "2fdf0735569be64c0b34d3e1de2a5b6fc3399dcfabed27a473e637d03ce2204b",
+  "projects/three_speaker_continuation_20261105/run_04_fw25/workbench/progress_lossless_storage.js": "67ac006419689881ab6f4d8dab82fcae6874ae6ae6d358043d207e80b87817cb",
+  "config/review_ui/progress_storage.js": "b421f84fdc041a924eec1dc1d17d37bb0d3b946365b6ed7132d5da37e9ba8366",
+  "projects/three_speaker_continuation_20261105/run_04_fw25/workbench/core.js": "db0445b57a78bfd11cd4ef9e7970881cbfd04f7c88ecc47b237a82c46bd5c06f",
+  "config/review_ui/sentence_editor.js": "4fb15d6b1f0dd13eaac8002922849b96cab65af4d3851d0b5046f91b886fdf5d",
+  "config/review_ui/editorial_sources.py": "3c391baafec7aac25b957085e306fcefcb68395e7e7aa46677c7021e5a64d59b",
+  "config/review_ui/preedit.py": "90db89e6697147cc0c61af63a94a2149be22a74c03b9fcc887374e455247517d",
+  "config/review_ui/preedit_terms.json": "86dee9cc031c641bae733754a1915f5908c9b1eeea95b177a71623ef1ccec1c6",
+  "config/shinycolors_28_style_actor_map.json": "9d9bae3c2cc7fab4241747fdca391241ecb293e71c0a74870ae1b42c0e8a2c30",
+  "projects/m2_scribe_v2_pilot_2026-10-26/toolkit/keyterms_batch05.json": "09017567ebc926acfb2bea533c3c72b43fb7813f0ad75ec7ef03f35dd541ff17"
+}
