@@ -10,25 +10,19 @@
 
 ## 快速上手
 
-**只想试界面？** 准备 Python 3.11 或更新版本、Node.js 22、FFmpeg 和 FFprobe。下面以 macOS 和 Chrome 为例。示例无需模型、账号或原片。请保留仓库里的 `tests/`，示例复用了其中的离线数据构造函数。
+**体验听校和一键导出只需要 Python 3.11+ 和浏览器。** 保留完整仓库（包括 `tests/`）。无需安装第三方 Python 包、模型、Node.js、Chrome 自动化工具或外部账号。
 
 ```sh
 git clone https://github.com/dracarys11/shinycolors-karaoke.git
 cd shinycolors-karaoke
-python3 --version
-node --version
-ffmpeg -version
-ffprobe -version
-
-python3 -B examples/studio_demo.py ../studio-demo
-python3 -B config/serve_editorial_delivery.py --run-dir ../studio-demo/run --port 19487 --studio
+python3 -B config/serve_editorial_delivery.py --demo --port 19487
 ```
 
 保持终端运行，打开 [Studio 本地页面](http://127.0.0.1:19487/review.html)。看到 **6 句、2 个窗口** 就可以开始。第一窗显示 5 句，点左侧的窗口 2 查看最后一句。音频共 24 秒，首句从音频第 0.4 秒开始。
 
-- **下次继续**时只运行最后一条命令。生成器要求使用新目录，以免覆盖进度。
+- **下次继续**时只运行最后一条命令。首次启动会创建 `.studio-demo/`，下次启动沿用同一份进度。
 - **停止服务**时回到终端按 `Ctrl+C`。若端口被占用，换一个端口并同步修改浏览器地址。
-- **已有工作台**时把 `--run-dir` 指向包含 `workbench/` 的上一级目录。不要直接双击 HTML，页面需要本地服务加载音频、波形和进度。
+- **已有工作台**时将 `--demo` 换成 `--studio --run-dir 路径`，路径指向包含 `workbench/` 的上一级目录。不要直接双击 HTML，页面需要本地服务加载音频、波形和进度。
 
 ## 听校操作
 
@@ -56,7 +50,7 @@ python3 -B config/serve_editorial_delivery.py --run-dir ../studio-demo/run --por
 | 确认说话人 | 选择人物后单独点「接受人物身份」。无法判断时保留「待归属」 | 角色按钮是备选项，声纹分数只作参考 |
 | 保存和提交 | 日常编辑点「保存草稿」。实际核对完成后再勾选相应项目，点「提交文本/时间核对」 | 人物、文本、时间各自记录。保存草稿不会增加人工确认数 |
 
-**时间读法**　示例把音频零点映射到原片第 1000 秒。首句起点为 1000.400 秒，即 00:16:40.400。左上角的 Day1 时段是模板固定文字，请以波形时钟、窗口范围和编辑框里的原片绝对时间为准。
+**时间读法**　示例把音频零点映射到原片第 1000 秒。首句起点为 1000.400 秒，即 00:16:40.400。旧截图左上角保留了模板时段。当前版本会读取实际音频范围，编辑框使用原片绝对时间。
 
 <details>
 <summary>常用快捷键（先把焦点移出文本框）</summary>
@@ -77,25 +71,17 @@ python3 -B config/serve_editorial_delivery.py --run-dir ../studio-demo/run --por
 
 ## 导出字幕
 
-> **公开版请使用下面的命令导出。** 顶部「保存并导出 SRT / ASS」依赖未随仓库提供的生产脚本。右上角「导出进度」下载的是 JSON 备份。命令行导出会启动独立的无头 Chrome，把进度加载到同一份工作台后生成字幕。
+点顶部 **保存并导出 SRT / ASS**。工作台会保存当前编辑，逐条检查内容与时间，然后自动下载一个 `bilingual-r版本号.zip`。如果浏览器拦截自动下载，可点结果栏里的「下载双语 ZIP」「下载 SRT」或「下载 ASS」。
 
-完成上面的练习并保存草稿后，在仓库根目录另开终端执行：
-
-```sh
-python3 -B config/run_headless_draft_export.py \
-  --bundle ../studio-demo/run/workbench \
-  --progress ../studio-demo/run/progress/speaker_review_progress.json \
-  --out ../studio-demo/export
-```
-
-还没编辑时可省略 `--progress` 整行，得到初始稿。也可以传入「导出进度」下载的同源 JSON。默认使用 macOS 的 Google Chrome，其他安装位置可通过 `CHROME_BIN` 指定浏览器可执行文件。
-
-| 输出文件 | 用途 |
+| ZIP 内文件 | 内容 |
 | --- | --- |
-| `draft.srt` | 播放器加载的双语纯文本字幕 |
-| `draft.ass` | 按人物样式输出的中文稿。示例中只有中文，双语 ASS 请按下方步骤另存 |
-| `draft_progress.json` | 本次导出的工作进度 |
-| `export_result.json` | 查看导入状态、条数和人工确认数 |
+| `draft.srt` | 日文在上、中文在下，时间精度为毫秒 |
+| `draft.ass` | 每句一个事件，日中使用独立样式，时间取整至百分之一秒。已选人物显示在中文前 |
+
+本地也会保留 `run/exports/r版本号-随机标识/delivery/`。ZIP 只含两份字幕，不含音频、声纹、审核记录或校验报告。「导出进度」另存 JSON，用于恢复编辑。
+
+- 缺译、空日文、越界或无效时间会阻止整批导出。按报错中的句子 ID 修正再点，之前导出的版本仍保留。
+- 待归属可以导出。已删除、被合并的来源句和仅用于诊断的条目不输出。导出成功不代表完成了人工听校。
 
 练习完成后，打开 `draft.srt`，第一条应为：
 
@@ -106,15 +92,27 @@ python3 -B config/run_headless_draft_export.py \
 今天走到哪儿呢？
 ```
 
-**要日上中下的双语 ASS**，用 [样式转换器](config/srt_to_ass.py) 从刚刚导出的 SRT 生成另一份文件。它使用 [默认样式](config/subtitle_style_default.json) 的 JP 和 CN 两套字体，时间精度为百分之一秒。可修改字体名以匹配本机安装的字体。转换时使用语言样式，不继承工作台 ASS 的人物配色。
+可以编辑 [默认样式](config/subtitle_style_default.json) 调整字体和字号。若系统没有 Noto Sans CJK JP / SC，改成已安装的日文字体和简体中文字体。
+
+<details>
+<summary>可选的旧版无头导出与独立转换工具</summary>
+
+旧版无头导出使用 Node.js 22 和 Chrome，保留旧工作流的中文人物样式 ASS。要双语 ASS 请用上方的一键导出。无头工具的 `--progress` 指向同源进度，省略时导出初始稿。其他浏览器安装路径可设 `CHROME_BIN`。
 
 ```sh
-python3 config/srt_to_ass.py ../studio-demo/export/draft.srt ../studio-demo/export/bilingual.ass
+python3 -B config/run_headless_draft_export.py --bundle .studio-demo/run/workbench --progress .studio-demo/run/progress/speaker_review_progress.json --out ../legacy-export
+python3 config/srt_to_ass.py ../legacy-export/draft.srt ../legacy-export/bilingual.ass
 ```
+
+独立转换器适合无重叠的双语 SRT。有同时发言的字幕可直接在 Studio 导出。
+
+</details>
 
 这里保留了原片时间。若直接把 SRT 加载到 24 秒的示例音频上，播放器不会在第 0.4 秒显示字幕。制作切片版时需要把所有起止时间减去切片在原片中的起点。
 
 ## 快速转写与制稿
+
+**没有 Google 账号或 AGY 运行失败？** 直接跳到[本地转写](#本地转写)。
 
 **从已有资料开始。** [示例生成器](examples/studio_demo.py) 同时写出了可阅读的输入文件。换用自己的素材时，先在仓库外另建目录，保留原始数据。
 
@@ -130,11 +128,11 @@ python3 config/srt_to_ass.py ../studio-demo/export/draft.srt ../studio-demo/expo
 
 ```sh
 python3 -B config/production_fast_draft.py \
-  --review-base ../studio-demo/review_base.json \
-  --fast-ja-dir ../studio-demo/fast_ja \
-  --audio ../studio-demo/tones.wav \
+  --review-base .studio-demo/review_base.json \
+  --fast-ja-dir .studio-demo/fast_ja \
+  --audio .studio-demo/tones.wav \
   --origin-ms 1000000 --end-ms 1024000 \
-  --out-dir ../studio-demo/rebuilt --run-id rebuild
+  --out-dir .studio-demo/rebuilt --run-id rebuild
 ```
 
 [Fast 制稿](config/production_fast_draft.py) 把无逐句时间的日文匹配到锚点，复用原译或模型更新，缺译会留下待补标记。它本身不调用翻译模型。输出包括 `draft_ja.srt`、`draft_zh.srt`、`draft_bilingual.srt`、`draft_cues.json`、`draft_risks.json` 和 `workbench/`。只需要文件时加 `--no-page`。重建后请检查接缝、短回应和未匹配的发言。
@@ -145,11 +143,44 @@ python3 -B config/production_fast_draft.py \
 
 ```sh
 python3 -B config/run_agy_transcription.py --mode fast-ja \
-  --audio ../studio-demo/tones.wav --source-start 1000 \
-  --out-dir ../studio-demo/plan --dry-run
+  --audio .studio-demo/tones.wav --source-start 1000 \
+  --out-dir .studio-demo/plan --dry-run
 ```
 
-真实听写需要已配置的 `agy` CLI。把音频换成有权处理的真人录音，另选输出目录，设置原片起点后移除 `--dry-run`。完整录音从 0 秒开始。默认每片 65 秒，相邻重叠 10 秒，可通过 `--chunk-duration` 和 `--overlap` 调整。检查完成状态和待确认接缝，再把结果作为 `--fast-ja-dir`。只有录音时还要准备带时间的转写锚点，可参考 [本地 ASR 脚本](config/run_m2_local_asr.py)。
+使用 Google 路线需要已配置的 `agy` CLI。把音频换成有权处理的真人录音，另选输出目录，设置原片起点后移除 `--dry-run`。完整录音从 0 秒开始。默认每片 65 秒，相邻重叠 10 秒，可通过 `--chunk-duration` 和 `--overlap` 调整。检查完成状态和待确认接缝，再把结果作为 `--fast-ja-dir`。只有录音时还要准备带时间的转写锚点，可参考 [本地 ASR 脚本](config/run_m2_local_asr.py)。
+
+### 本地转写
+
+三个备选都通过 [同一个 CLI](config/run_agy_transcription.py) 启动，只运行你选的引擎。输入为 FFmpeg 能解码的音频或视频，输出为日语草稿和可直接打开的 Studio 工作台。无需 Google、AGY 或云端转写账号。**转写只生成日文**，中文需在工作台补写或接入下节的模型翻译。
+
+| `--runner` | 默认模型 | 适合的场景 | 时间信息 |
+| --- | --- | --- | --- |
+| `whisper` | Faster-Whisper large-v3-turbo | 通用 CPU 首选，需做时间轴时优先试它 | 分段时间，词级结果保存在底稿的 `words` |
+| `qwen` | Qwen3-ASR 1.7B，MLX FP16 | Apple Silicon Mac，想用另一种模型核对听写 | 每 25 秒一个粗窗口 |
+| `parakeet` | 日语 Parakeet 0.6B INT8，sherpa-onnx | CPU 上用独立模型对照短句 | 每 15 秒一个粗窗口 |
+
+**安装一个引擎即可。** 以 macOS / Linux、Python 3.13 为例。先确认 `ffmpeg -version` 可用。下面三行安装命令只选一行执行，建议各引擎使用独立虚拟环境。
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements/whisper.txt
+# 或 python -m pip install -r requirements/qwen.txt
+# 或 python -m pip install -r requirements/parakeet.txt
+```
+
+把 `../recording.wav` 换成自己的文件，选好对应引擎。首次使用会从 Hugging Face 下载所选权重。已备好完整模型目录时加 `--model /path/to/model`，可以跳过联网拉取。声音留在本地。模型缓存和输出目录请留足空间。
+
+```sh
+python config/run_agy_transcription.py --fast-ja --runner whisper --audio ../recording.wav --out-dir ../my-ja
+python config/serve_editorial_delivery.py --studio --run-dir ../my-ja/run --port 19488
+```
+
+打开 [本地转写工作台](http://127.0.0.1:19488/review.html)，听原音、按需拆句，逐句替换「［待翻译］」后点「保存并导出 SRT / ASS」。切换模型时同时换一个空输出目录，不能覆盖原稿。
+
+- 原片切片用 `--source-start 1000` 指明原片起点（秒）。本地引擎按上表分段，AGY 的重叠和续传参数不适用。Qwen 和 Parakeet 在窗口边界可能截断单词，需回听接缝。模型一致也不能排除漏句。
+- `audio.wav` 是 16 kHz 单声道工作副本。`review_base.json` 保留原片毫秒时间和音频哈希，`manifest.json`、`transcript.json`、`summary_receipt.json` 可以作为 Fast-JA 输入。重新制稿时使用同一份 `audio.wav` 和同一时间范围。
+- 只检查解码可加 `--dry-run`，这会写出音频，不加载权重。正式运行另选空目录。识别失败不会自动上传录音到其他服务。
 
 ## 模型翻译
 
@@ -176,7 +207,7 @@ python3 config/subtitle_editorial_agent.py \
 
 ```sh
 python3 projects/alignment_benchmark_01/shadow_align.py \
-  --input examples/shadow.json --output ../studio-demo/check/result.json \
+  --input examples/shadow.json --output .studio-demo/check/result.json \
   --fake-aligner
 ```
 
@@ -235,6 +266,6 @@ python3 -IB projects/alignment_benchmark_01/tests/test_time_coords.py
 python3 -IB projects/alignment_benchmark_01/tests/test_shadow_gate.py
 ```
 
-完整测试还需 NumPy、PyTorch 等可选依赖。声纹对照测试在缺少权重或参考数据时跳过。公开示例覆盖生成工作台、编辑、保存和草稿导出，不评估真实语音识别率或翻译质量。
+仅验证工作台可运行 `python3 -B -m unittest discover -s tests -p test_public_studio.py -v`。完整测试还需 NumPy、PyTorch 等可选依赖。声纹对照测试在缺少权重或参考数据时跳过。公开示例覆盖生成工作台、编辑、保存和草稿导出，不评估真实语音识别率或翻译质量。
 
 ERes2NetV2 参考 3D-Speaker 的 ERes2NetV2 和 AFF，包含本地前向计算修订。相关条款见 [Apache 2.0](Apache-2.0.txt)。
