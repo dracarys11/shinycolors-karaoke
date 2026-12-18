@@ -107,6 +107,16 @@
     "repo": "guxiangzhuier/opus-mt-ja-zh-ct2-int8",
     "revision": "095091cc2a8642db847f8d20359a68ead0723cf6"
   },
+  "voice": {
+    "files": {
+      "3dspeaker_speech_eres2netv2_sv_zh-cn_16k-common.onnx": [
+        71441527,
+        "eda0bf86422a9725a3523d5a1d3d75dedf340664e0ba65cfc1c7b2a78b6cf0b5"
+      ]
+    },
+    "repo": "csukuangfj/speaker-embedding-models",
+    "revision": "7829dca2f727a909e19d85983779c16db91a8f98"
+  },
   "whisper": {
     "files": {
       "config.json": [

@@ -214,6 +214,35 @@
   function syncInspectorControls() {
     const r = current();
     if (!r) return;
+    if (typeof studioMedia !== 'undefined' && (studioMedia.voice || studioMedia.error)) {
+      let panel = $('voiceHint');
+      if(!panel){
+        panel = document.createElement('div');
+        panel.id = 'voiceHint';
+        panel.className = 'field-meta';
+        $('speakerPills').parentElement.after(panel);
+      }
+      const hit = studioMedia.voice?.[r.id];
+      panel.textContent = studioMedia.error || '声纹 · 片段过短、无声或时间已变，请人工听校';
+      if(hit && hit.start===r.start_ms && hit.end===r.end_ms){
+        const ranked = Object.entries(hit.values).sort((a,b)=>b[1]-a[1]);
+        const [key,score] = ranked[0];
+        const good = score >= 0.5 && (!ranked[1] || score-ranked[1][1]>=0.1);
+        panel.textContent = (good?'声纹候选 · ':'声纹不确定 · ') + ranked.map(([id,s])=>speakerName(id)+' '+s.toFixed(2)).join(' / ');
+        panel.title = '余弦相似度，不是身份概率。请听原声后再选择上方说话人。';
+        if(good && !r.speaker){
+          const use = document.createElement('button');
+          use.className = 'btn btn-secondary btn-xs';
+          use.id = 'useCandidate';
+          use.textContent = '选用 '+speakerName(key);
+          use.onclick = () => {
+            if(current() === r && !r.speaker && hit.start===r.start_ms && hit.end===r.end_ms)
+              document.querySelector('[data-speaker="'+key+'"].spk-pill').click();
+          };
+          panel.append(' ',use);
+        }
+      }
+    }
     const spkVal = $('speaker').value;
     for (const pill of document.querySelectorAll('#speakerPills .spk-pill')) {
       const match = pill.dataset.speaker === spkVal;

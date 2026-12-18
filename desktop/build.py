@@ -49,6 +49,7 @@ for name in filter(None, files):
     dest = assets/name
     dest.parent.mkdir(exist_ok=True, parents=True)
     shutil.copyfile(name, dest)
+run(sys.executable, 'config/studio_fonts.py', assets/'fonts')
 if mac:
     binary = root/'MacOS/Studio'
     binary.parent.mkdir(exist_ok=True)
@@ -56,7 +57,7 @@ if mac:
     (root/'Info.plist').write_bytes(plistlib.dumps(dict(
         CFBundleExecutable='Studio', CFBundleName='ShinyColors Studio', CFBundlePackageType='APPL',
         CFBundleIdentifier='io.github.dracarys11.shinycolors-studio',
-        CFBundleShortVersionString='1.0.0', CFBundleVersion='1', NSHighResolutionCapable=True)))
+        CFBundleShortVersionString='1.1.0', CFBundleVersion='2', NSHighResolutionCapable=True)))
     run('codesign', '--force', '--sign', '-', app)
     run('codesign', '--verify', '--strict', app)
     run('ditto','-c','-k','--keepParent',app,release/'ShinyColors-Studio-macOS-arm64.zip')

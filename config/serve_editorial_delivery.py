@@ -13,7 +13,7 @@ from functools import partial
 from http import HTTPStatus
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from threading import Lock
+from threading import Lock, Thread
 from urllib.parse import urlsplit
 
 from review_ui_contract import ASSETS, validate
@@ -80,6 +80,32 @@ class Delivery:
         self.progress = run / 'progress/speaker_review_progress.json'
         self.lock = Lock()
         self.export_lock = Lock()
+        self.render_lock = Lock()
+        self.render = None
+        self.labels = None
+        self.voice = self.voice_error = None
+        self.active_render = None
+
+    def burn(self, revision):
+        if not self.render or not self.render_lock.acquire(False):
+            raise ValueError('无视频或已有压制任务运行中')
+        try:
+            result = self.finalize(revision)
+            path = self.run/'exports'/result['edition']/'delivery'
+            self.active_render = result['edition']
+            def worker():
+                try:
+                    self.render(path)
+                finally:
+                    self.active_render = None
+                    self.render_lock.release()
+            Thread(target=worker, daemon=True).start()
+            return result
+        except Exception:
+            self.active_render = None
+            self.render_lock.release()
+            raise
+
 
     def current(self):
         return read(self.progress) if self.progress.exists() else None
@@ -125,7 +151,7 @@ class Delivery:
             editions.mkdir(exist_ok=True)
             edition = Path(tempfile.mkdtemp(prefix=f'r{revision}-', dir=editions))
             write_bytes(edition / 'submitted_progress.json', json.dumps(p, ensure_ascii=False).encode())
-            names = speaker_names(self.bundle / 'core.js')
+            names = self.labels or speaker_names(self.bundle / 'core.js')
             rows = sorted((r for r in p['rows'] if classes['rows'][r['id']] == 'ELIGIBLE'),
                           key=lambda r: (r['start_ms'], r['end_ms']))
             cues, blocks = [], []
@@ -195,11 +221,17 @@ class Handler(ReviewHandler):
             if core.count(restore) != 1:
                 return self.send_error(500, 'Unsupported workbench storage hook')
             core = core.replace(restore, 'let old=restoreDeliveryProgress(key,test);')
+            if self.delivery.labels:
+                labels = json.dumps(self.delivery.labels, ensure_ascii=False)
+                core = re.sub(r'const SPEAKER_NAMES=Object.freeze\(\{[^}]+\}\);',
+                              'const SPEAKER_NAMES=Object.freeze('+labels+');', core)
             snapshot = json.dumps(self.delivery.current(), ensure_ascii=False)
             conflicts = self.delivery.progress.parent / 'conflicts'
             branches = sorted(p.name for p in conflicts.glob('*.json'))
             client = (ROOT / 'config/review_ui/delivery_client.js').read_text()
-            return self.respond(200, ('const deliveryBounds=' + json.dumps(self.delivery.bounds) + ';\n' +
+            media = dict(video=bool(self.delivery.render), voice=self.delivery.voice, error=self.delivery.voice_error)
+            return self.respond(200, ('const studioMedia=' + json.dumps(media) + ';\n' +
+                                     'const deliveryBounds=' + json.dumps(self.delivery.bounds) + ';\n' +
                                      'const deliverySnapshot=' + snapshot + ';\n' +
                                      'const deliveryConflicts=' + json.dumps(branches) + ';\n' +
                                      client + '\n' + core).encode(), 'text/javascript; charset=utf-8')
@@ -210,6 +242,11 @@ class Handler(ReviewHandler):
                 html = html.replace('Day1 听校工作台', '听校工作台').replace(
                     '<div class="brand-lockup">', '<div class="brand-lockup"><a class="btn btn-secondary btn-sm" href="' +
                     self.delivery.home + '">‹ 导入媒体</a>')
+                if self.delivery.labels:
+                    for key, name in speaker_names(self.delivery.bundle/'core.js').items():
+                        if key in self.delivery.labels:
+                            html = html.replace('>'+name+'<', '>'+self.delivery.labels[key]+'<').replace(
+                                '</kbd> '+name+'<', '</kbd> '+self.delivery.labels[key]+'<')
                 if self.delivery.translate:
                     html = html.replace('<span class="field-meta tabular" id="zhCount"', '<button type="button" class="btn btn-secondary btn-xs" id="translateCue">重译本句</button><span class="field-meta tabular" id="zhCount"')
             return self.respond(200, html.encode(), 'text/html; charset=utf-8')
@@ -220,6 +257,32 @@ class Handler(ReviewHandler):
             if branch.is_file():
                 return self.respond(200, branch.read_bytes(), 'application/octet-stream')
             return self.send_error(404)
+        render = re.fullmatch(r'/render/(r[0-9]+-[a-z0-9_]+)/(status|bilingual\.mp4)', path)
+        if render:
+            directory = self.delivery.run/'exports'/render[1]/'delivery'
+            video = directory/'bilingual.mp4'
+            if render[2] == 'status':
+                running = self.delivery.active_render == render[1]
+                progress = directory/'progress.txt'
+                seconds = 0
+                if running and progress.exists():
+                    with progress.open('rb') as f:
+                        f.seek(max(0, progress.stat().st_size - 2048))
+                        times = re.findall(rb'out_time_us=(\d+)', f.read())
+                        if times:
+                            seconds = int(times[-1])//1000000
+                return self.respond(200, dict(ready=video.is_file(), running=running, seconds=seconds))
+            if not video.is_file():
+                return self.send_error(404)
+            with video.open('rb') as stream:
+                self.send_response(200)
+                self.send_header('Content-Type','video/mp4')
+                self.send_header('Content-Disposition','attachment; filename="bilingual.mp4"')
+                self.send_header('Content-Length',str(video.stat().st_size))
+                self.end_headers()
+                if self.command != 'HEAD':
+                    shutil.copyfileobj(stream,self.wfile,1024*1024)
+                return
         if path == '/api/identity':
             return self.respond(200, {'run':str(self.delivery.run), 'binding':self.delivery.binding})
         if path == '/api/progress':
@@ -257,6 +320,8 @@ class Handler(ReviewHandler):
             if path == '/api/progress':
                 self.delivery.save(value['progress'], value['base'])
                 return self.respond(200, {'revision':value['progress']['revision']})
+            if path == '/api/burn':
+                return self.respond(200, self.delivery.burn(value['revision']))
             if path == '/api/finalize':
                 return self.respond(200, self.delivery.finalize(value['revision']))
             self.send_error(404)

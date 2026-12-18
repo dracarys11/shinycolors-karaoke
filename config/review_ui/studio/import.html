@@ -22,6 +22,9 @@ button:hover{background:#eef8f5}button:disabled{opacity:.5;cursor:default}.prima
 .job div{flex:1;min-width:0;overflow-wrap:anywhere}.job b{display:block}.job span{color:#096c57;font-size:13px}.job.error span,#error{color:#a63726}
 #message:not(:empty),#error:not(:empty){margin-top:13px}#message{color:#096c57}progress{width:100%;accent-color:#096c57}footer{margin:30px 0 44px}
 @media(max-width:680px){.grid{grid-template-columns:1fr}form{padding:15px}.bar,.job{align-items:stretch;flex-direction:column}.primary{width:100%}header small{display:none}h1{font-size:26px}}
+#voiceBox{margin:16px 0;padding:14px;background:#f4f8fa;border-radius:10px}
+#voiceBox input{accent-color:#096c57}#samples>div{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0}
+#samples input{min-width:0;max-width:100%;padding:6px;border:1px solid #ccd8dd;border-radius:6px;background:white}
 </style></head>
 <body>
 <header><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 13v6m6-11v16m7-20v24m7-17v10m6-7v4"/></svg><strong>ShinyColors Studio</strong><small>本地工作台　/　日语 → 简体中文</small></header>
@@ -32,7 +35,7 @@ button:hover{background:#eef8f5}button:disabled{opacity:.5;cursor:default}.prima
 <label class="drop" id="drop">
 <svg width="38" height="38" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M5 23V7a2 2 0 0 1 2-2h12l7 7v11a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3ZM19 5v7h7M10 19v2m4-6v8m4-6v4"/></svg>
 <b id="name">选择视频或音频，或将文件拖到这里</b>
-<small id="size">MP4、MOV、MKV、MP3、WAV、M4A、FLAC 等 · 读取首条音轨</small>
+<small id="size">MP4、MOV、MKV、MP3、WAV、M4A、FLAC 等 · 读取首条音轨，保留项目视频副本用于压制</small>
 <input id="file" type="file" aria-label="选择视频或音频" accept="audio/*,video/*,.mkv,.m4a,.flac,.mov,.webm">
 </label>
 <div class="grid">
@@ -44,6 +47,12 @@ button:hover{background:#eef8f5}button:disabled{opacity:.5;cursor:default}.prima
 </select><small id="hint"></small></label>
 <label>中文翻译<select id="translate"><option value="yes">自动翻译 · 本地 OPUS-MT</option><option value="no">稍后手动填写中文</option></select><small>机器译文是待校对的草稿。</small></label>
 </div>
+<section id="voiceBox">
+<label><input type="checkbox" id="useVoice"> 声纹匹配（可选）</label>
+<div id="samples" hidden>
+<p>为 1–3 位说话人各选一段获授权的单人语音。建议 5–15 秒，每段最多 50 MB，只读取前 30 秒。</p>
+<small>本地处理后删除参考副本，不保存向量。项目保留名字和相似度。请听校后手动选择说话人。</small>
+</div></section>
 <div class="bar"><div><label class="muted">模型下载源<select id="source"><option value="official">Hugging Face</option><option value="mirror">HF Mirror 镜像</option></select></label>
 <div id="download" class="muted"></div></div>
 <button class="primary" disabled id="start">开始转写和翻译　→</button></div>
@@ -57,6 +66,12 @@ const el=id=>document.getElementById(id);
 let selected, state, sending=false, active='', opening=false;
 const label={tiny:'Whisper Tiny',whisper:'Whisper large-v3-turbo',qwen:'Qwen3-ASR',parakeet:'Parakeet'};
 const hints={tiny:'体积小，适合试跑。复杂对白可能漏字。',whisper:'按语句分段，支持词级时间。',qwen:'每 25 秒转写一段，需手动微调时间。',parakeet:'每 15 秒转写一段，需回听片段交界处。'};
+for(const k of 'ABC'){
+  const row=document.createElement('div');
+  row.innerHTML='<input maxlength="20" id="label'+k+'" aria-label="说话人 '+k+'" placeholder="说话人 '+k+'"><input type="file" aria-label="参考音频 '+k+'" id="ref'+k+'" accept="audio/*,.wav,.mp3,.m4a">';
+  el('samples').append(row);
+}
+el('useVoice').onchange=()=>{el('samples').hidden=!el('useVoice').checked;update()};
 function choose(file){
   if (!file) return;
   selected=file;
@@ -68,11 +83,12 @@ function choose(file){
 function update(){
   if (!state) return;
   const engine=el('engine').value, translate=el('translate').value==='yes';
-  const bytes=state.models[engine]+(translate?state.models.translation:0);
+  const bytes=(el("useVoice").checked?state.models.voice:0)+state.models[engine]+(translate?state.models.translation:0);
   el('hint').textContent=hints[engine];
   el('download').textContent=bytes?'将自动下载约 '+Math.ceil(bytes/1e6)+' MB 模型，另需运行组件':'模型已缓存 · 使用前会校验文件';
   el('start').textContent=translate?'开始转写和翻译　→':'开始转写　→';
   for(const id of ['file','engine','translate','source'])el(id).disabled=sending||state.busy;
+  for(const input of document.querySelectorAll('#voiceBox input'))input.disabled=sending||state.busy;
   el('start').disabled=!selected||sending||state.busy;
 }
 el('file').onchange=e=>choose(e.target.files[0]);
@@ -128,12 +144,26 @@ async function refresh(){
 }
 el('form').onsubmit=e=>{
   e.preventDefault(); if(!selected||sending||state.busy)return;
+  const refs={}, files=[];
+  if(el('useVoice').checked){
+    for(const k of 'ABC'){
+      const f=el('ref'+k).files[0];
+      if(!f)continue;
+      const name=el('label'+k).value.trim()||'说话人 '+k;
+      if(!f.size||f.size>50*1024*1024||!/^[\p{L}\p{N}_ .·-]{1,20}$/u.test(name)){
+        el('error').textContent='请检查样本大小和名字，限 20 个字，可使用字母、数字、空格、点和连字符。';return;
+      }
+      refs[k]={name,size:f.size};files.push(f);
+    }
+    if(!files.length){el('error').textContent='请至少选择一份参考音频，或关闭声纹匹配。';return}
+    if(new Set([...'ABC'].map(k=>refs[k]?.name||'说话人 '+k)).size<3){el('error').textContent='说话人名字不能重复。';return}
+  }
   sending=true;update();
   el('error').textContent='';el('message').textContent='正在读取本地媒体…';
   const bar=el('progress');bar.hidden=false;
   const xhr=new XMLHttpRequest();
   xhr.open('POST','/import');
-  xhr.setRequestHeader('X-Media-Info', JSON.stringify({name:selected.name,engine:el('engine').value,
+  xhr.setRequestHeader('X-Media-Info', JSON.stringify({refs,name:selected.name,engine:el('engine').value,
       translate:el('translate').value==='yes',source:el('source').value}).replace(/[^\x20-\x7e]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));
   xhr.upload.onprogress=e=>{if(e.lengthComputable)bar.value=e.loaded/e.total};
   xhr.onloadend=()=>{
@@ -142,7 +172,7 @@ el('form').onsubmit=e=>{
     catch(e){el('error').textContent='导入失败 · '+e.message;el('message').textContent='';bar.hidden=true}
     refresh();
   };
-  xhr.send(selected);
+  xhr.send(files.length?new Blob([...files,selected]):selected);
 };
 window.onpageshow=()=>{opening=false;refresh()};
 </script>

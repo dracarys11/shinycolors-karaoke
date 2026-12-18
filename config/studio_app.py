@@ -94,6 +94,18 @@ def run_job(folder, state):
                 if proc.wait():
                     error = (folder/'worker.log').read_text(encoding='utf8', errors='replace').splitlines()
                     raise ValueError(error[-1][:220] if error else '请检查文件是否包含音轨')
+        if state.get('refs'):
+            update('准备声纹模型')
+            try:
+                weights = model('voice')
+                update('逐句比对声纹 · 只生成候选')
+                with (folder/'voice.log').open('w', encoding='utf8') as log:
+                    subprocess.run([str(python), '-B', '-X', 'utf8', str(ROOT/'config/studio_media.py'),
+                                    'voice', str(folder), str(weights)], stderr=log, check=True)
+            except Exception as exc:
+                state['voice_error'] = '声纹比对失败，请检查样本和下载源。字幕可继续使用。'
+                if not isinstance(exc, subprocess.CalledProcessError):
+                    state['voice_error'] += str(exc)[:120]
         Delivery(folder)
         update('字幕已生成', 'ready')
     except Exception as exc:
@@ -103,8 +115,9 @@ def run_job(folder, state):
             message = str(exc)[:280]
         update(message or '处理失败，请重新选择文件', 'error')
     finally:
-        (folder/'input').unlink(missing_ok=True)
         busy.release()
+        for path in [folder/'input', *folder.glob('ref-*')]:
+            path.unlink(missing_ok=True)
 
 
 def review_url(folder, home):
@@ -113,6 +126,17 @@ def review_url(folder, home):
             service = Delivery(folder)
             service.home = home
             meta = json.loads((folder/'status.json').read_bytes())
+            service.labels = meta.get('labels')
+            service.voice = (json.loads((folder/'voice.json').read_bytes())
+                             if (folder/'voice.json').exists() else None)
+            service.voice_error = meta.get('voice_error')
+            if (folder/'video.source').is_file():
+                def render(directory):
+                    with (directory/'render.log').open('w', encoding='utf8') as log:
+                        subprocess.run([str(runtime(meta['engine'], lambda _:None)), '-B', '-X','utf8',
+                                        str(ROOT/'config/studio_media.py'), 'burn', str(directory)],
+                                       stderr=log, check=True)
+                service.render = render
             def translate_one(text):
                 with busy:
                     python = runtime(meta['engine'], lambda _: None)
@@ -188,6 +212,22 @@ class Intake(BaseHTTPRequestHandler):
             if engine not in ENGINES or source not in SOURCES or type(translate) is not bool:
                 raise ValueError()
             name = str(info['name'])[:180]
+            refs = info.get('refs', {})
+            labels = {k:'说话人 '+k for k in 'ABC'}
+            if not isinstance(refs, dict) or not refs.keys() <= labels.keys():
+                raise ValueError()
+            for k, ref in refs.items():
+                if type(ref['size']) is not int or not 0 < ref['size'] <= 50*1024*1024:
+                    raise ValueError()
+                if not re.fullmatch(r'[\w .·-]{1,20}', ref['name']) or not ref['name'].strip():
+                    raise ValueError()
+                labels[k] = ref['name'].strip()
+            if len(set(labels.values())) != 3:
+                raise ValueError()
+            sizes = [('ref-'+k, refs[k]['size']) for k in 'ABC' if k in refs]
+            remaining = length - sum(n for _,n in sizes)
+            if remaining <= 0:
+                raise ValueError()
         except (KeyError, TypeError, ValueError):
             return self.send_data(dict(error='请重新选择文件和模型'), 400)
         if not 0 < length < shutil.disk_usage(DATA).free:
@@ -199,20 +239,22 @@ class Intake(BaseHTTPRequestHandler):
         try:
             folder.mkdir()
             self.connection.settimeout(90)
-            with (folder/'input').open('xb') as dest:
-                while length:
-                    chunk = self.rfile.read(min(1024 * 1024, length))
-                    if not chunk:
-                        raise OSError('文件传输中断')
-                    dest.write(chunk)
-                    length -= len(chunk)
-            item = dict(id=key, name=name, engine=engine, translate=translate, source=source,
+            for filename, size in sizes + [('input', remaining)]:
+                with (folder/filename).open('xb') as dest:
+                    while size:
+                        chunk = self.rfile.read(min(1024 * 1024, size))
+                        if not chunk:
+                            raise OSError('文件传输中断')
+                        dest.write(chunk)
+                        size -= len(chunk)
+            item = dict(id=key, name=name, refs=list(refs), labels=labels, engine=engine, translate=translate, source=source,
                         created=time.strftime('%m-%d %H:%M'), status='running', message='读取文件')
             write_bytes(folder/'status.json', json.dumps(item).encode())
             threading.Thread(target=run_job, args=(folder, item), daemon=True).start()
         except Exception as exc:
             busy.release()
-            (folder/'input').unlink(missing_ok=True)
+            for path in [folder/'input', *folder.glob('ref-*')]:
+                path.unlink(missing_ok=True)
             return self.send_data(dict(error=str(exc)), 400)
         self.send_data(dict(id=key))
 

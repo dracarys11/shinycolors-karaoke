@@ -31,15 +31,12 @@ def translate(texts, model):
 
 
 def process(job, engine, model, translation):
-    import imageio_ffmpeg
+    from studio_media import source, has_video
     audio = job / 'audio.wav'
     print('提取音轨 · 16 kHz 单声道', flush=True)
-    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-nostdin', '-loglevel', 'error',
-                    '-protocol_whitelist', 'file', '-format_whitelist',
-                    'mov,matroska,webm,avi,mpeg,mpegts,mp3,wav,flac,aac,ogg,aiff,asf,flv,ac3,amr,ape,wv,caf,flac,opus',
-                    '-i', str(job/'input'), '-map', '0:a:0', '-vn', '-ac', '1', '-ar', '16000',
+    subprocess.run(source(job/'input') + ['-map', '0:a:0', '-vn', '-ac', '1', '-ar', '16000',
                     '-c:a', 'pcm_s16le', str(audio)], check=True)
-    (job/'input').unlink()
+
     with wave.open(str(audio), 'rb') as wav:
         duration = round(wav.getnframes() / 16)
     print('加载日语转写模型', flush=True)
@@ -64,6 +61,8 @@ def process(job, engine, model, translation):
     print('生成波形和听校工作台', flush=True)
     render_working_base(base, job/'workbench', audio)
     audio.unlink()
+    if has_video(job/'input'):
+        (job/'input').rename(job/'video.source')
 
 
 if __name__ == '__main__' and sys.argv[1] == '--translate':

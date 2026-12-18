@@ -20,6 +20,10 @@ if mac:
 else:
     shutil.unpack_archive(archive,dest)
     exe = dest/'ShinyColors Studio/ShinyColors Studio.exe'
+root = exe.parents[1]/'Resources' if mac else exe.parent/'Resources'
+ffmpeg, = (root/'runtime').glob('**/imageio_ffmpeg/binaries/ffmpeg-*')
+subprocess.run([ffmpeg, '-v','error','-f','lavfi','-i','color=c=black:s=960x540:r=24',
+                '-i','test.wav','-shortest','-c:v','libx264','-c:a','aac','test.mp4'],check=True)
 data = work/'新项目 test'
 assert not data.exists()
 env = dict(os.environ, STUDIO_TEST_DIR=str(data))
@@ -40,6 +44,12 @@ try:
         raise RuntimeError('startup timeout')
     subprocess.run(['node','desktop/check.cjs'], check=True)
     assert list(data.glob('jobs/*/progress/speaker_review_progress.json'))
+    assert list(data.glob('jobs/*/voice.json')) and not list(data.glob('jobs/*/ref-*'))
+    frame = subprocess.check_output([ffmpeg, '-v','error','-i','bilingual.mp4','-map','0:v:0',
+                                     '-t','12','-vf','fps=2,scale=480:270','-pix_fmt','gray','-f','rawvideo','pipe:1'])
+    assert frame and max(frame) > 140, 'missing subtitle pixels'
+    subprocess.run([ffmpeg,'-v','error','-i','bilingual.mp4','-map','0:a:0','-f','null','-'],check=True)
+    print('PASS subtitle pixels and audio stream')
     with zipfile.ZipFile('delivery.zip') as z:
         assert sorted(z.namelist()) == ['draft.ass','draft.srt']
         for name in z.namelist():

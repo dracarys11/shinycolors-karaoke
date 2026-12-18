@@ -1,7 +1,7 @@
 name: Publish tested desktop packages
 on:
   push:
-    branches: ['codex/publish-v1.0.0']
+    branches: ['codex/publish-v1.1.0']
 permissions:
   actions: read
   contents: write
@@ -18,7 +18,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v1.0.0
+          tag=v1.1.0
           sha=$(git rev-list -1 "$tag")
           run=$(gh run list --workflow desktop.yml --branch codex/desktop --commit "$sha" --event push --status success --json databaseId --jq '.[0].databaseId // empty')
           test -n "$run"
@@ -29,4 +29,4 @@ jobs:
           test -s ShinyColors-Studio-macOS-arm64.zip
           test -s ShinyColors-Studio-Windows-x64.zip
           sha256sum ShinyColors-Studio-*.zip > SHA256SUMS.txt
-          gh release create "$tag" --verify-tag --title "ShinyColors Studio 1.0.0" --notes-file ../desktop/RELEASE.md ShinyColors-Studio-*.zip SHA256SUMS.txt
+          gh release create "$tag" --verify-tag --title "ShinyColors Studio 1.1.0" --notes-file ../desktop/RELEASE.md ShinyColors-Studio-*.zip SHA256SUMS.txt

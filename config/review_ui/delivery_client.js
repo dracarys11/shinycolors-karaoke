@@ -171,3 +171,44 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof studioMedia === 'undefined' || !studioMedia.video) return;
+  const button = document.createElement('button');
+  button.className = 'btn btn-secondary btn-sm';
+  button.id = 'burnVideo';
+  button.textContent = '一键压制 MP4';
+  button.title = '保存当前修改，将双语字幕压入视频并下载新文件';
+  $('backup').before(button);
+  const status = document.createElement('span');
+  status.setAttribute('role','status');
+  $('deliveryFeedback').append(status);
+  button.onclick = async () => {
+    if (!S || readOnly) return;
+    flushEdits();
+    if (!persist()) return;
+    button.disabled = true;
+    status.textContent = '正在校验字幕…';
+    try {
+      const reply = await fetch('/api/burn', {method:'POST',headers:{'Content-Type':'application/json'},
+                                              body:JSON.stringify({revision:deliveryRevision})});
+      const data = await reply.json();
+      if (!reply.ok) throw Error(data.error);
+      const prefix = '/render/'+data.edition+'/';
+      while (true) {
+        const progress = await (await fetch(prefix+'status')).json();
+        if (progress.ready) break;
+        if (!progress.running) throw Error('请检查可用空间和视频格式');
+        status.textContent = '压制版本 '+data.revision+' · 已编码 '+progress.seconds+' 秒，请勿退出应用';
+        await new Promise(resolve=>setTimeout(resolve,1200));
+      }
+      const link = document.createElement('a');
+      link.href = prefix+'bilingual.mp4';
+      link.download = 'bilingual-r'+data.revision+'.mp4';
+      link.textContent = '下载双语 MP4（版本 '+data.revision+'）';
+      status.replaceChildren(link);
+      link.click();
+    } catch(error) { status.textContent = '压制失败 · '+error.message; }
+    finally { button.disabled = false; }
+  };
+});
